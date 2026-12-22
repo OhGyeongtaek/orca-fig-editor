@@ -1,0 +1,32 @@
+{
+  "manifestVersion": 2,
+  "id": "openpencil",
+  "name": "OpenPencil for Orca",
+  "version": "0.6.0",
+  "license": "LicenseRef-Proprietary",
+  "description": "Edit FIG files, copy links to selected layers and request saved-file links for terminal design tasks.",
+  "engines": { "orca": ">=1.4.315" },
+  "execution": "trusted-worker",
+  "main": "worker/main.mjs",
+  "pluginApi": 1,
+  "capabilities": [{ "kind": "settings:own" }],
+  "contributes": {
+    "hooks": [{ "event": "agent.prompt.before", "onError": "pass" }],
+    "settings": [{
+      "key": "figResultLinks",
+      "type": "boolean",
+      "title": "Request paths and links to saved FIG files",
+      "description": "Adds guidance to design requests Orca sends to terminal agents. Excludes direct typing and native chat.",
+      "default": true
+    }],
+    "customEditors": [{
+      "id": "openpencil",
+      "title": "OpenPencil for Orca",
+      "extensions": [".fig"],
+      "priority": "default",
+      "contentKind": "bytes",
+      "entry": "editor/index.html",
+      "frame": "isolated"
+    }]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "openpencil",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "orca plugin test . --json && node --test tests/*.spec.js",
+    "test:ui": "node scripts/browser.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@noble/hashes": "2.5.1",
+    "@open-pencil/canvaskit": "0.18.0",
+    "@open-pencil/core": "0.18.0",
+    "@open-pencil/fig": "0.18.0",
+    "@open-pencil/kiwi": "0.18.0",
+    "@open-pencil/scene-graph": "0.18.0",
+    "@open-pencil/vue": "0.18.0",
+    "vue": "3.5.48",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  },
+  "license": "UNLICENSED",
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.4.0"
+    }
+  }
+}

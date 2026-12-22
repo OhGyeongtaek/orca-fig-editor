@@ -1,0 +1,220 @@
+import { chromium } from 'playwright'
+import { readFile, readdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { openFig } from '../src/fig.js'
+
+const assets = new Set(await readdir('editor'))
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL,
+  args: ['--enable-unsafe-swiftshader']
+})
+try {
+  const page = await browser.newPage({ viewport: { width: 1050, height: 630 } })
+  const errors = []
+  page.setDefaultTimeout(6000)
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.text().includes('Korean fallback font')) errors.push(msg.text())
+  })
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    const file = url.pathname.slice(1)
+    if (url.origin !== 'https://editor.test' || !assets.has(file)) {
+      errors.push('허용되지 않은 요청 ' + url.pathname)
+      return route.abort()
+    }
+    return route.fulfill({
+      path: 'editor/' + file,
+      headers: {
+        'Content-Security-Policy':
+          "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      }
+    })
+  })
+  await page.addInitScript(
+    (base64) => {
+      if (location.origin !== 'https://editor.test') return
+      const bytes = Uint8Array.fromBase64(sessionStorage.getItem('saved') || base64).buffer
+      const readOnly = location.search === '?readonly'
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText(value) {
+            if (globalThis.block) { globalThis.attempted = true; throw Error('blocked') }
+            globalThis.copied = value
+          }
+        }
+      })
+      document.execCommand = command => {
+        if (!globalThis.block || globalThis.denyCopy || command !== 'copy') return false
+        const source = document.activeElement
+        globalThis.legacy = source.value.slice(source.selectionStart, source.selectionEnd)
+        return true
+      }
+      globalThis.orca = {
+        on() {},
+        document: {
+          onDidChange(handler) {
+            globalThis.changeAccess = handler
+            return { dispose() {} }
+          },
+          session: async (opts) => ({
+            value: opts.decode({ kind: 'bytes', bytes }),
+            readOnly,
+            onReplace() {},
+            async flush() {
+              if (globalThis.hold) await new Promise((resolve) => { globalThis.unblock = resolve })
+            },
+            change(next) {
+              this.value = next
+              globalThis.updated = new Uint8Array(opts.encode(next).bytes).toBase64()
+            }
+          })
+        },
+        files: {
+          saveAs({ data }) {
+            globalThis.png = [...new Uint8Array(data).slice(0, 8)]
+            return { status: 'cancelled' }
+          }
+        }
+      }
+    },
+    (await readFile('samples/Orbit.fig')).toString('base64')
+  )
+  const open = async (suffix = '') => {
+    await page.goto('https://editor.test/index.html' + suffix)
+    await page.locator('canvas[data-ready="1"]').waitFor()
+  }
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const target = page.getByLabel('Element link')
+  const zoom = () => button('Fit to window').innerText()
+  const follow = async (link) => {
+    await target.fill(link)
+    await button('Open element link').click()
+  }
+  const copy = async () => {
+    await button('Copy link').click()
+    return page.evaluate(() => globalThis.copied)
+  }
+  try {
+    await open()
+    assert.equal(await button('Copy link').count(), 0)
+    await button('Lunar').click()
+    await button('Add text').click()
+    const content = page.getByLabel('Text content', { exact: true })
+    await content.fill('오늘의 별')
+    await content.evaluate(el => el.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Enter', isComposing: true, bubbles: true
+    })))
+    assert.ok(await content.evaluate(el => el === document.activeElement))
+    await content.press('Enter')
+    await page.getByText(/Tab updated/).waitFor()
+    await button('Solar').click()
+    await button('오늘의 별').click()
+    assert.equal(await content.inputValue(), '오늘의 별')
+    await content.fill('내일의 별')
+    await content.press('Enter')
+    await page.getByText(/Tab updated/).waitFor()
+    await button('Undo').click()
+    assert.equal(await content.inputValue(), '오늘의 별')
+    await button('Redo').click()
+    assert.equal(await content.inputValue(), '내일의 별')
+    await page.getByText(/Tab updated/).waitFor()
+    await page.evaluate(() => sessionStorage.setItem('saved', globalThis.updated))
+    await open()
+    await button('Lunar children').click()
+    await button('내일의 별').click()
+    assert.equal(await content.inputValue(), '내일의 별')
+    await page.evaluate(() => sessionStorage.removeItem('saved'))
+    await open()
+    await button('Lunar children').click()
+    await button('Star').waitFor()
+    assert.ok(await page.evaluate(async () => (await document.fonts.load('13px "Nanum Gothic"', '달빛')).length))
+    await button('Lunar').click()
+    const one = await copy()
+    assert.match(one, /^#openpencil-fig\/v1\/334:1\/334:2\/334:4\//)
+    await button('Solar').click({ modifiers: ['Shift'] })
+    const many = await copy()
+    assert.ok(many.includes('/334:4,334:8/'))
+    await page.evaluate(() => { globalThis.block = true })
+    await button('Copy link').click()
+    await page.waitForFunction(() => !!globalThis.legacy)
+    assert.equal(await page.evaluate(() => globalThis.legacy), many)
+    assert.equal(await page.evaluate(() => !!globalThis.attempted), false)
+    assert.equal(await page.getByLabel('Copy manually').count(), 0)
+    await page.evaluate(() => { globalThis.denyCopy = true })
+    await button('Copy link').click()
+    const manual = page.getByLabel('Copy manually')
+    assert.equal(await manual.inputValue(), many)
+    assert.equal(await page.evaluate(() => globalThis.attempted), true)
+    assert.ok(await manual.evaluate(el => el === document.activeElement &&
+      el.selectionStart === 0 && el.selectionEnd === el.value.length))
+    await button('Save PNG').click()
+    assert.deepEqual(await page.evaluate(() => globalThis.png), [137, 80, 78, 71, 13, 10, 26, 10])
+    await page.getByLabel('Page').selectOption('334:3')
+    await button('#172444').waitFor()
+    assert.equal(await manual.count(), 0)
+    await button('Zoom out').click()
+    const far = await zoom()
+    await follow(one)
+    await page.getByText('Fitted 1 layer to the canvas.').waitFor()
+    assert.equal(await button('Lunar').getAttribute('aria-pressed'), 'true')
+    assert.notEqual(await zoom(), far)
+    assert.equal(await target.inputValue(), '')
+    await follow(many)
+    await page.getByText('Fitted 2 layers to the canvas.').waitFor()
+    for (const layer of ['Lunar', 'Solar']) assert.equal(await button(layer).getAttribute('aria-pressed'), 'true')
+    await follow('file:///tmp/a.fig')
+    await page.getByText(/A file link/).waitFor()
+    assert.equal(await button('Lunar').getAttribute('aria-pressed'), 'true')
+    await follow(many.replace('334:8','334:99'))
+    await page.getByText(/deleted or moved/).waitFor()
+    assert.equal(await button('Solar').getAttribute('aria-pressed'), 'true')
+    await follow(one.replace('334:4', '334:5'))
+    assert.equal(await button('Moon').getAttribute('aria-pressed'), 'true')
+    await button('Lunar').click()
+    const name = page.getByLabel('Layer name')
+    await page.evaluate(() => { globalThis.hold = true })
+    await name.fill('Luna')
+    await name.press('Enter')
+    await page.waitForFunction(() => !!globalThis.unblock)
+    assert.ok(await button('Copy link').isDisabled())
+    await page.evaluate(() => { globalThis.hold = false; globalThis.unblock() })
+    await page.getByText(/Tab updated/).waitFor()
+    await follow(one)
+    await page.getByText(/uses the current tab/).waitFor()
+    await page.getByText(/Fitted 1 layer/).waitFor()
+    const saved = await page.evaluate(() => globalThis.updated)
+    const file = await openFig(Uint8Array.from(Buffer.from(saved, 'base64')).buffer)
+    assert.equal(file.graph.getNode('334:4').name, 'Luna')
+    await button('Undo').click()
+    assert.equal(await name.inputValue(), 'Lunar')
+    await page.evaluate(() => globalThis.changeAccess?.({ readOnly: true }))
+    assert.ok(await name.isDisabled(), '권한이 바뀌면 즉시 Read-only으로 전환')
+    await page.evaluate(() => globalThis.changeAccess?.({ readOnly: false }))
+    assert.ok(await name.isEnabled())
+    await page.getByLabel('Page').selectOption('334:3')
+    await button('#172444').waitFor()
+    assert.equal(await button('Copy link').count(), 0)
+    await page.evaluate(value => sessionStorage.setItem('saved', value), saved)
+    await open()
+    await follow(one)
+    assert.equal(await name.inputValue(), 'Luna')
+    await page.evaluate(() => sessionStorage.removeItem('saved'))
+    await open('?readonly')
+    assert.ok(await button('Add text').isDisabled())
+    await follow(one)
+    await name.waitFor()
+    assert.equal(await name.inputValue(), 'Lunar')
+    assert.ok(await name.isDisabled())
+    for (const width of [950, 680, 400, 320]) {
+      await page.setViewportSize({ width, height: 700 })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width))
+    }
+  } finally {
+    if (errors.length) console.error(errors)
+  }
+  assert.deepEqual(errors, [])
+  console.log('Chromium 모의 호스트 검증 통과')
+} finally {
+  await browser.close()
+}
