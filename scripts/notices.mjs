@@ -7,7 +7,8 @@ export async function writeNotices(inputs) {
     packages.add(file.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)/)[1])
   }
 
-  const notices = ['OpenPencil FIG · 오프라인 번들', '별도 글꼴 및 네이티브 라이브러리 고지는 licenses/ 참조.']
+  const notices = ['OpenPencil for Orca', 'See licenses/ for additional font and native library notices.']
+  const sections = []
   for (const dir of [...packages].sort()) {
     const { name, version, license } = JSON.parse(await readFile(dir + '/package.json', 'utf8'))
     const files = (await readdir(dir, { withFileTypes: true }))
@@ -23,9 +24,11 @@ export async function writeNotices(inputs) {
         if (file.endsWith('-OFL.txt')) files.push('assets/' + file)
       }
     }
-    notices.push('=== ' + name + ' ' + version + ' (' + license + ') ===')
-    for (const file of files) notices.push(file, (await readFile(dir + '/' + file, 'utf8')).trim())
+    const section = ['=== ' + name + ' ' + version + ' (' + license + ') ===']
+    for (const file of files) section.push(file, (await readFile(dir + '/' + file, 'utf8')).trim())
+    sections.push(section.join('\n\n'))
   }
-  const text = notices.join('\n\n').replaceAll('\r\n', '\n').replace(/[ \t]+$/gm, '')
+  // npm may hoist the same package to different directories.
+  const text = notices.concat(sections.sort()).join('\n\n').replaceAll('\r\n', '\n').replace(/[ \t]+$/gm, '')
   await writeFile('THIRD_PARTY_NOTICES.txt', text + '\n')
 }
