@@ -6,7 +6,10 @@ Powered by OpenPencil.
 
 This independent community plugin is free for personal and commercial use, including paid client work. It is [MIT-licensed](LICENSE). It is not affiliated with or endorsed by Orca, Figma or the OpenPencil project.
 
-![FIG Editor for Orca with the Layers panel, two illustrated cards on the canvas, the properties panel and Export in the top bar](docs/editor.png)
+![FIG Editor for Orca on a dark canvas: the sun on an illustrated screen is selected and dragged, then the title is edited from "Where next?" to "Where to?"](docs/FIG-Editor-Roamlet-1.25x.gif)
+
+> **Note:** The dark canvas margin in this animation and in the marketplace image is a capture-only change. It is not part of this release's functionality.
+
 
 [Install](#quick-start) · [Try Orbit](#try-it-with-orbitfig) · [Copy a link or image](#copy-a-link-or-image) · [Export a page](#export-a-page) · [Update](#updates-and-removal)
 
@@ -24,7 +27,7 @@ On [GitHub](https://github.com/OhGyeongtaek/orca-fig-editor), select **Code → 
 orca plugin install "$PWD" --json
 ```
 
-Expect `approval_required` (exit code 3). Check for **local.openpencil 0.7.0**, a [trusted worker and terminal prompt hook](#permissions-and-privacy). If you trust this copy, run Orca's printed command with the exact fingerprint it supplies.
+Expect `approval_required` (exit code 3). Check for **local.openpencil 0.7.1**, a [trusted worker and terminal prompt hook](#permissions-and-privacy). If you trust this copy, run Orca's printed command with the exact fingerprint it supplies.
 
 ```sh
 orca plugin install "$PWD" --approve YOUR_FINGERPRINT --json

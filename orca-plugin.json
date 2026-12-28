@@ -2,10 +2,20 @@
   "manifestVersion": 2,
   "id": "openpencil",
   "name": "FIG Editor for Orca",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "license": "MIT",
   "description": "Open, edit, and export Figma (.fig) files directly in Orca. Powered by OpenPencil.",
   "engines": { "orca": ">=1.4.315" },
+  "cover": {
+    "path": "images/dark-canvas.png",
+    "alt": "FIG Editor for Orca with three travel screens and side panels on a dark canvas. The dark canvas is capture-only, not a release feature."
+  },
+  "screenshots": [{
+    "path": "images/dark-canvas.png",
+    "alt": "FIG Editor for Orca with three travel screens and side panels on a dark canvas. The dark canvas is capture-only, not a release feature.",
+    "caption": "The dark canvas margin is a capture-only change, not part of this release.",
+    "theme": "dark"
+  }],
   "execution": "trusted-worker",
   "main": "worker/main.mjs",
   "pluginApi": 1,
