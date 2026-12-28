@@ -27,7 +27,7 @@
     "esbuild": "0.28.2",
     "playwright": "1.66.1"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "overrides": {
     "pptxgenjs": {
       "image-size": "2.4.0"

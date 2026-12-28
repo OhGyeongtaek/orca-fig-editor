@@ -30,6 +30,7 @@ test('터미널 디자인 의뢰에 원문을 보존하고 실제 변경·저장
     event('카드.fig 레이아웃 버그를 수정해줘.'),
     event('카드.fig에서 로고를 제거해줘.'),
     event('결제 시안의 간격을 조정해줘.'),
+    event('Create a dashboard in FIG Editor for Orca.'),
     event('OpenPencil로 대시보드를 그려줘.', 'launch', null)
   ]) {
     const result = await fire(request)

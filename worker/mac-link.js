@@ -20,6 +20,7 @@ function role(el) {
 }
 
 function activePath(window, marker) {
+  const editorTitle = 'FIG Editor for Orca'
   const found = []
   let budget = 1800
   function visit(el, depth) {
@@ -32,10 +33,10 @@ function activePath(window, marker) {
         const toolbar = children(roots[0])[0]
         if (!children(toolbar).some(b => value(b, 'AXDOMIdentifier') === marker)) return
         const frame = get(get(el, 'AXParent'), 'AXParent')
-        if (value(frame, 'AXDescription') !== 'OpenPencil for Orca') return
+        if (value(frame, 'AXDescription') !== editorTitle) return
         const peers = children(get(frame, 'AXParent'))
         const buttons = peers.filter(node => role(node) === 'AXRadioGroup').flatMap(children)
-        if (!buttons.some(b => value(b, 'AXDescription') === 'OpenPencil for Orca' && value(b, 'AXValue') === 1)) return
+        if (!buttons.some(b => value(b, 'AXDescription') === editorTitle && value(b, 'AXValue') === 1)) return
         // AXTitle joins two spans with an extra space. Only AXHelp carries the unmodified path.
         const paths = peers.filter(n => role(n) === 'AXGroup').flatMap(children).filter(n =>
           role(n) === 'AXButton' && (ObjC.deepUnwrap(get(n, 'AXDOMClassList')) || []).includes('editor-header-path'))

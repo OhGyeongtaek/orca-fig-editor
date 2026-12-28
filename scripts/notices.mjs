@@ -8,7 +8,7 @@ export async function writeNotices(inputs) {
   }
 
   const notices = [
-    'OpenPencil for Orca',
+    'FIG Editor for Orca',
     'JavaScript dependencies were bundled and minified for this plugin.',
     'Zstandard 1.5.7 is used under the BSD-3-Clause option.',
     'See licenses/ in the editor distribution for font and native library notices.',

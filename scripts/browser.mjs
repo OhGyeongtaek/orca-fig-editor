@@ -6,6 +6,8 @@ import { openFig } from '../src/fig.js'
 
 const assets = new Set(await readdir('editor'))
 const browser = await chromium.launch({
+  headless: true,
+  executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
   channel: process.env.CHROME_CHANNEL,
   args: ['--enable-unsafe-swiftshader']
 })
@@ -124,6 +126,12 @@ try {
   }
   try {
     await open()
+    const manifest = JSON.parse(await readFile('orca-plugin.json', 'utf8'))
+    const editor = manifest.contributes.customEditors.find(item => item.id === 'openpencil')
+    assert.equal(await page.title(), 'FIG Editor for Orca')
+    assert.equal(manifest.name, await page.title())
+    assert.equal(editor.title, manifest.name)
+    assert.equal(await page.locator('header .brand').innerText(), editor.title)
     assert.equal(await button('Export').count(), 1, 'Export is available without a selection')
     async function exportFile(label) {
       await page.evaluate(() => { globalThis.lastExport = null })
@@ -304,8 +312,14 @@ try {
     await name.waitFor()
     assert.equal(await name.inputValue(), 'Lunar')
     assert.ok(await name.isDisabled())
-    for (const width of [950, 680, 400, 320]) {
+    for (const width of [1000, 950, 680, 400, 320]) {
       await page.setViewportSize({ width, height: 700 })
+      if (width > 480) {
+        assert.ok(await page.locator('header .title').evaluate(el => el.clientWidth >= el.scrollWidth),
+          'The longer editor name must leave room for the Orbit filename at ' + width)
+      }
+      const trigger = await button('Export').boundingBox()
+      assert.ok(trigger.x + trigger.width >= width - 20, 'Keep Export on the right at ' + width)
       await button('Export').click()
       const options = page.getByRole('group', { name: 'Export options' })
       await options.waitFor()

@@ -77,6 +77,9 @@ header {
   flex: 1;
   text-align: left;
 }
+.title {
+  min-width: 6ch;
+}
 .actions {
   gap: 2px;
   flex: none;
@@ -416,6 +419,7 @@ aside[hidden] {
 
 .export {
   anchor-name: --export;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;

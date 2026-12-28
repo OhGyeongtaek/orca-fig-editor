@@ -1,4 +1,4 @@
-Additional third-party credits for OpenPencil for Orca
+Additional third-party credits for FIG Editor for Orca
 
 The generated THIRD_PARTY_NOTICES.txt includes these credits so they also travel with the optional FIG Links bundle. The components below are used in the editor.
 

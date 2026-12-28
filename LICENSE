@@ -1,10 +1,21 @@
-The original plugin source and documentation are proprietary. All rights
-reserved. The project owner grants recipients permission to run this plugin.
+MIT License
 
-The original Orbit artwork in samples/Orbit.fig may be used, modified and
-redistributed for any purpose, with or without attribution.
+Copyright (c) 2026 FIG Editor for Orca contributors
 
-OpenPencil, other libraries, WebAssembly modules and fonts retain their own
-licenses. See THIRD_PARTY_NOTICES.txt and licenses/. The unmodified Nanum
-Gothic Regular font is distributed under SIL OFL 1.1. Its source is
-https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/nanumgothic
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

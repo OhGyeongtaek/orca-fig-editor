@@ -18,9 +18,9 @@ function configure(root, output) {
   const manifest = {
     manifestVersion: 2,
     id: 'openpencil-fig-links-mcp',
-    name: 'OpenPencil FIG Links MCP',
+    name: 'FIG Editor for Orca — FIG Links MCP',
     version: '0.6.0',
-    license: 'LicenseRef-Proprietary',
+    license: 'MIT',
     description: 'Verify saved FIG files in one approved folder and return their paths and links.',
     engines: { orca: '>=1.4.315' },
     execution: 'declarative',

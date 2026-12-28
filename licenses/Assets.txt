@@ -1,0 +1,7 @@
+The original Orbit artwork in samples/Orbit.fig may be used, modified and
+redistributed for any purpose, with or without attribution.
+
+OpenPencil, other libraries, WebAssembly modules and fonts retain their own
+licenses. See THIRD_PARTY_NOTICES.txt and licenses/. The unmodified Nanum
+Gothic Regular font is distributed under SIL OFL 1.1. Its source is
+https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/nanumgothic

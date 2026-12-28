@@ -1,10 +1,10 @@
 {
   "manifestVersion": 2,
   "id": "openpencil",
-  "name": "OpenPencil for Orca",
+  "name": "FIG Editor for Orca",
   "version": "0.7.0",
-  "license": "LicenseRef-Proprietary",
-  "description": "Edit FIG files, copy links to selected layers and request saved-file links for terminal design tasks.",
+  "license": "MIT",
+  "description": "Open, edit, and export Figma (.fig) files directly in Orca. Powered by OpenPencil.",
   "engines": { "orca": ">=1.4.315" },
   "execution": "trusted-worker",
   "main": "worker/main.mjs",
@@ -21,7 +21,7 @@
     }],
     "customEditors": [{
       "id": "openpencil",
-      "title": "OpenPencil for Orca",
+      "title": "FIG Editor for Orca",
       "extensions": [".fig"],
       "priority": "default",
       "contentKind": "bytes",

@@ -330,7 +330,7 @@ function fit() {
         stroke-width="2"
       >
         <path d="M5 15 17 3l4 4L9 19l-6 2zM14 6l4 4M5 15l4 4" /></svg
-      >OpenPencil
+      >FIG Editor for Orca
     </strong>
     <span class="title" :title="file.name">{{ file.name }}</span>
     <div class="actions" role="group" aria-label="Tools">

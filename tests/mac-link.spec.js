@@ -19,10 +19,10 @@ function tab(path, marker, active = true) {
   const button = Object.assign(node('AXButton'), {
     AXTitle: '/wrong/ path.fig', AXHelp: path, AXDOMClassList: ['editor-header-path']
   })
-  const choice = Object.assign(node('AXRadioButton'), { AXDescription: 'OpenPencil for Orca', AXValue: Number(active) })
+  const choice = Object.assign(node('AXRadioButton'), { AXDescription: 'FIG Editor for Orca', AXValue: Number(active) })
   const action = Object.assign(node('AXPopUpButton'), { AXDOMIdentifier: marker })
   const app = Object.assign(node('AXGroup', node('AXGroup', action)), { AXDOMIdentifier: 'app' })
-  const frame = Object.assign(node('AXGroup', node('AXGroup', node('AXWebArea', app))), { AXDescription: 'OpenPencil for Orca' })
+  const frame = Object.assign(node('AXGroup', node('AXGroup', node('AXWebArea', app))), { AXDescription: 'FIG Editor for Orca' })
   return node('AXGroup', node('AXGroup', button), node('AXRadioGroup', choice), frame)
 }
 
@@ -35,6 +35,9 @@ test('표식과 선택된 편집기가 같은 탭에 있을 때만 정확한 경
   assert.equal(readPath(host(tab(a, 'one'), tab(b, 'one')), 'one'), null)
   assert.equal(readPath(host(tab(a, 'one', false), tab(b, 'two')), 'one'), null)
   assert.equal(readPath(host(tab(a, 'one')), 'expired'), null)
+  const mismatch = tab(a, 'one')
+  mismatch.AXChildren[1].AXChildren[0].AXDescription = 'Other editor'
+  assert.equal(readPath(host(mismatch), 'one'), null)
   const unrelated = node('AXGroup')
   Object.defineProperty(unrelated, 'AXDescription', { get() { throw Error('unrelated content') } })
   assert.equal(readPath(host(unrelated, tab(a, 'one')), 'one'), a)
