@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
-import { constants, copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { constants, copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { folderId } from './scope.mjs'
 
@@ -37,6 +37,13 @@ function configure(root, output) {
   mkdirSync(output, { mode: 0o700 })
   for (const file of ['fig-links.cjs', '../LICENSE', '../THIRD_PARTY_NOTICES.txt']) {
     copyFileSync(new URL(file, import.meta.url), join(output, file.split('/').at(-1)), constants.COPYFILE_EXCL)
+  }
+  const licenses = new URL('../licenses/', import.meta.url)
+  mkdirSync(join(output, 'licenses'), { mode: 0o700 })
+  for (const file of readdirSync(licenses, { withFileTypes: true })) {
+    if (file.isFile() && file.name.endsWith('.txt')) {
+      copyFileSync(new URL(file.name, licenses), join(output, 'licenses', file.name), constants.COPYFILE_EXCL)
+    }
   }
   copyFileSync(new URL('manifest-check.mjs', import.meta.url), join(output, 'manifest.test.mjs'), constants.COPYFILE_EXCL)
   writeFileSync(join(output, 'orca-plugin.json'), JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' })

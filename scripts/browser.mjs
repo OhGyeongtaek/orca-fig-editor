@@ -1,3 +1,5 @@
+import { checkFonts } from '../tests/font-render.mjs'
+import { orbit, study } from './sample.mjs'
 import { interactions } from './interaction.mjs'
 import { chromium } from 'playwright'
 import { readFile, readdir } from 'node:fs/promises'
@@ -17,7 +19,7 @@ try {
   page.setDefaultTimeout(6000)
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.text().includes('Korean fallback font')) errors.push(msg.text())
+    if (msg.type() === 'error' || /Korean fallback font|Bundled font load failed|Failed to load font|OTS parsing error/.test(msg.text())) errors.push(msg.text())
   })
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url())
@@ -99,7 +101,7 @@ try {
         }
       }
     },
-    (await readFile('samples/Orbit.fig')).toString('base64')
+    Buffer.from(orbit).toString('base64')
   )
   const open = async (suffix = '') => {
     await page.goto('https://editor.test/index.html' + suffix)
@@ -174,7 +176,7 @@ try {
     assert.equal(pdf.suggestedName, 'Orbit - Palette.pdf')
     await page.getByText(/Could not save PDF/).waitFor()
     await page.evaluate(data => sessionStorage.setItem('saved', data),
-      (await readFile('tests/fixtures/Orbit-Study.fig')).toString('base64'))
+      Buffer.from(study).toString('base64'))
     await open()
     const gallery = await exportFile('PDF, all pages')
     const pdfText = Buffer.from(gallery.bytes, 'base64').toString('latin1')
@@ -195,6 +197,7 @@ try {
     assert.equal(pixels.edge[3], 255)
     assert.ok(pixels.ink.every(count => count > 65) && new Set(pixels.ink).size > 2)
     await page.evaluate(() => sessionStorage.removeItem('saved'))
+    await checkFonts(page, open, exportFile)
     await interactions(page, open)
     await open()
     assert.equal(await button('Copy link').count(), 0)
@@ -230,7 +233,7 @@ try {
     await open()
     await button('Lunar children').click()
     await button('Star').waitFor()
-    assert.ok(await page.evaluate(async () => (await document.fonts.load('13px "Nanum Gothic"', '달빛')).length))
+    assert.ok(await page.evaluate(async () => (await document.fonts.load('13px "Orbit Hangul"', '달빛')).length))
     await button('Lunar').click()
     const one = await copy()
     assert.equal(one, source + '#node=334:4')

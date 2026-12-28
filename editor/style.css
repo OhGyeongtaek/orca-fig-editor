@@ -1,6 +1,6 @@
 @font-face {
-  font-family: 'Nanum Gothic';
-  src: url('./NanumGothic-Regular.ttf') format('truetype');
+  font-family: 'Orbit Hangul';
+  src: url('./OrbitHangul-Regular.woff2') format('woff2');
   font-display: swap;
   unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3;
 }
@@ -15,7 +15,7 @@
   --sub: color-mix(in srgb, var(--ink) 76%, var(--panel));
   --action: #5346c7;
   --wash: color-mix(in srgb, #8979ff 18%, var(--panel));
-  font: 13px/1.45 'Nanum Gothic', var(--orca-font-sans, system-ui, sans-serif);
+  font: 13px/1.45 'Orbit Hangul', var(--orca-font-sans, system-ui, sans-serif);
   color: var(--ink);
   background: var(--bg);
 }

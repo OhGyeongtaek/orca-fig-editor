@@ -1,6 +1,7 @@
+import { orbit } from '../scripts/sample.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, rmSync, symlinkSync, linkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, readFileSync, rmSync, symlinkSync, linkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
@@ -12,7 +13,7 @@ test('경로가 명시된 같은 바이트의 FIG만 통과하고 링크·충돌
   const folder = join(dir, '카드')
   mkdirSync(folder)
   const path = join(folder, '여행 카드.fig')
-  copyFileSync('samples/Orbit.fig', path)
+  writeFileSync(path, orbit)
   const sha256 = createHash('sha256').update(readFileSync(path)).digest('hex')
   const check = (p, sha = sha256) => paths.sameSavedFile({ path: p, sha256: sha })
   assert.equal(check(path), true)
@@ -23,7 +24,7 @@ test('경로가 명시된 같은 바이트의 FIG만 통과하고 링크·충돌
   assert.equal(check(path, '0'.repeat(64)), false)
   writeFileSync(path, 'different')
   assert.equal(check(path), false)
-  copyFileSync('samples/Orbit.fig', path)
+  writeFileSync(path, orbit)
   linkSync(path, join(dir, 'copy.fig'))
   assert.equal(check(path), false)
 })
@@ -33,7 +34,7 @@ test('경로는 요청 본문이나 같은 내용의 사본이 아닌 이 탭의
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const a = join(dir, '여행 버튼.fig')
   const b = join(dir, '같은 바이트.fig')
-  for (const p of [a, b]) copyFileSync('samples/Orbit.fig', p)
+  for (const p of [a, b]) writeFileSync(p, orbit)
   const sha256 = createHash('sha256').update(readFileSync(a)).digest('hex')
   const marker = 'openpencil-' + crypto.randomUUID()
   const input = { marker, sha256, path: b }

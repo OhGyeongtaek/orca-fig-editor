@@ -1,10 +1,11 @@
+import { orbit } from '../scripts/sample.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { openFig, saveFig } from '../src/fig.js'
 import { selectionInfo } from '../src/selection.js'
 
-const sample = () => Uint8Array.from(readFileSync('samples/Orbit.fig')).buffer
+const sample = () => Uint8Array.from(orbit).buffer
 
 test('FIG를 편집 후 재열면 문서명, 페이지, 노드 ID와 수정값이 유지된다', async () => {
   const file = await openFig(sample())
@@ -43,9 +44,39 @@ test('빈 선택과 삭제된 노드, 이전 페이지가 섞인 선택을 차�
   assert.equal(selectionInfo(file, '334:3', new Set(['334:4'])), null)
 })
 
-test('오프라인 배포본에 나눔고딕 원본과 OFL 고지를 포함한다', async () => {
-  const { createHash } = await import('node:crypto')
-  assert.equal(createHash('sha256').update(readFileSync('editor/NanumGothic-Regular.ttf')).digest('hex'),
-    '76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31')
-  assert.match(readFileSync('licenses/NanumGothic-OFL.txt', 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/)
+test('오프라인 웹폰트 7종을 디코딩하고 배포본에 원본 TTF를 남기지 않는다', async () => {
+  const { default: decode } = await import('../src/woff2.js')
+  const fonts = ['CaveatVariable', 'Inter-SemiBold', 'InterVariable', 'InterVariable-Italic',
+    'NotoNaskhArabic-Regular', 'OpenPencilEmojiMetrics-Regular', 'OrbitHangul-Regular']
+  assert.deepEqual(readdirSync('editor').filter(f => /\.(ttf|otf|woff2?)$/i.test(f)).sort(),
+    fonts.map(name => name + '.woff2').sort())
+  for (const name of fonts) {
+    const bytes = readFileSync('editor/' + name + '.woff2')
+    assert.equal(bytes.toString('ascii', 0, 4), 'wOF2')
+    const decoded = await decode(bytes)
+    const sfnt = new DataView(decoded.buffer, decoded.byteOffset)
+    assert.equal(sfnt.getUint32(0), 0x00010000)
+    if (name === 'OpenPencilEmojiMetrics-Regular') {
+      // An empty glyf table makes Chromium reject this metrics-only font.
+      const tables = Array.from({ length: sfnt.getUint16(4) }, (_, i) => 12 + i * 16)
+      const glyphs = tables.find(offset => sfnt.getUint32(offset) === 0x676c7966)
+      assert.equal(sfnt.getUint32(glyphs + 12), 10)
+    }
+  }
+  for (const name of ['NanumGothic', 'NotoNaskhArabic']) {
+    assert.match(readFileSync('licenses/' + name + '-OFL.txt', 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/)
+  }
+})
+
+test('같은 웹폰트의 동시 디코딩을 공유하고 실패한 요청만 재시도한다', async () => {
+  const { cachedFontLoader } = await import('../src/woff2.js')
+  let calls = 0
+  const load = cachedFontLoader(async key => {
+    calls++
+    if (calls === 1) throw Error('Unavailable')
+    return key
+  })
+  await assert.rejects(load('A'), /Unavailable/)
+  assert.deepEqual(await Promise.all([load('A'), load('A'), load('B')]), ['A', 'A', 'B'])
+  assert.equal(calls, 3)
 })

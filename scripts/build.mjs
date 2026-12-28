@@ -4,10 +4,22 @@ import { copyFile, readFile, readdir } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { writeNotices } from './notices.mjs'
 
+if ((await readdir('editor')).some(file => /\.(ttf|otf)$/i.test(file))) {
+  throw Error('Use a clean checkout with the bundled WOFF2 fonts before building.')
+}
+
+const decode = { 'woff2-encoder/decompress': './src/woff2.js' }
+const unused = /^(unifont|\.\.\/design-jsx\/renderer\.js|shaders\/.*|elkjs\/.*)$/
+function offlineAssets(builder) {
+  builder.onResolve({ filter: unused }, ({ path }) => ({ path, namespace: 'offline' }))
+  builder.onLoad({ filter: /.*/, namespace: 'offline' }, () => ({ contents: 'module.exports = {}' }))
+}
+
 const output = await build({
   entryPoints: ['src/main.js'],
   outfile: 'editor/bundle.js',
   platform: 'browser',
+  alias: decode,
   target: 'es2023',
   format: 'esm',
   minify: true,
@@ -34,9 +46,9 @@ const output = await build({
             contents: compileScript(descriptor, { id: filename, isProd: true, inlineTemplate: true }).content
           }
         })
-        // Node 전용 코드, 온라인 폰트, 동적 JSX와 셰이더, 다이어그램 정렬은 포함하지 않는다.
+        offlineAssets(builder)
         builder.onResolve(
-          { filter: /^(node:.*|module|unifont|\.\.\/design-jsx\/renderer\.js|shaders\/.*|elkjs\/.*)$/ },
+          { filter: /^(node:.*|module)$/ },
           ({ path }) => ({ path, namespace: 'offline' })
         )
         builder.onResolve({ filter: /^\.\/locales\// }, (args) => {
@@ -47,7 +59,6 @@ const output = await build({
             return { path: args.path, namespace: 'offline' }
           }
         })
-        builder.onLoad({ filter: /.*/, namespace: 'offline' }, () => ({ contents: 'module.exports = {}' }))
       }
     }
   ]
@@ -63,7 +74,22 @@ const server = await build({
   metafile: true,
   legalComments: 'inline'
 })
+// The offline sample generator uses the same adjacent taffy.wasm as the editor.
+const samples = await build({
+  entryPoints: ['scripts/sample.mjs'],
+  outfile: 'editor/sample.mjs',
+  platform: 'node',
+  target: 'node24',
+  format: 'esm',
+  alias: decode,
+  minify: true,
+  bundle: true,
+  metafile: true,
+  legalComments: 'inline',
+  plugins: [{ name: 'offline-samples', setup: offlineAssets }]
+})
 await writeNotices({
+  ...samples.metafile.outputs['editor/sample.mjs'].inputs,
   ...output.metafile.outputs['editor/bundle.js'].inputs,
   ...server.metafile.outputs['mcp/fig-links.cjs'].inputs
 })
@@ -71,8 +97,6 @@ for (const asset of [
   '@open-pencil/canvaskit/dist/canvaskit.wasm',
   '@open-pencil/taffy/dist/taffy.wasm',
   'harfbuzzjs/dist/harfbuzz.wasm',
-  ...(await readdir('node_modules/@open-pencil/core/assets'))
-    .filter((file) => /\.(ttf|woff2)$/.test(file))
-    .map((file) => '@open-pencil/core/assets/' + file)
+  '@open-pencil/core/assets/CaveatVariable.woff2'
 ])
   await copyFile('node_modules/' + asset, 'editor/' + basename(asset))

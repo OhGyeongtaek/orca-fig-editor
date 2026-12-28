@@ -1,20 +1,26 @@
 import { createApp } from 'vue'
 import { setCanvasKitLocator } from '@open-pencil/core/canvaskit'
-import { fontManager } from '@open-pencil/core/text'
+import { fontManager, sfntFont } from '@open-pencil/core/text'
+import { cachedFontLoader } from './woff2.js'
 import Editor from './Editor.vue'
 import { openFig } from './fig.js'
 import { openSession } from './sync.js'
 
 const asset = (file) => new URL(file, import.meta.url).href
 setCanvasKitLocator(asset)
-fontManager.setBundledFontLocator(asset)
+fontManager.setBundledFontLocator(file => asset(file.replace(/\.ttf$/, '.woff2')))
+// OpenPencil 0.18 passes bundled bytes directly to HarfBuzz and PDF table readers.
+const fetchBundled = fontManager.fetchBundledFont.bind(fontManager)
+fontManager.fetchBundledFont = cachedFontLoader(async url => {
+  const bytes = await fetchBundled(url)
+  return bytes && sfntFont(bytes)
+})
 fontManager.setOnlineFontProviders({ google: false, fontsource: false, bunny: false, fontshare: false })
 
-const korean = fetch(asset('NanumGothic-Regular.ttf'))
-  .then(response => response.arrayBuffer())
+const korean = fontManager.fetchBundledFont('/OrbitHangul-Regular.woff2')
   .then(async bytes => {
-    await fontManager.markLoaded('Nanum Gothic', 'Regular', bytes)
-    fontManager.setCJKFallbackFamily('Nanum Gothic')
+    await fontManager.markLoaded('Orbit Hangul', 'Regular', bytes)
+    fontManager.setCJKFallbackFamily('Orbit Hangul')
   })
   .catch(() => console.warn('Could not load the Korean fallback font.'))
 

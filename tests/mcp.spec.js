@@ -1,15 +1,14 @@
+import { orbit } from '../scripts/sample.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  copyFileSync, linkSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync,
+  linkSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync,
   symlinkSync, writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { folderId } from '../mcp/scope.mjs'
 import { createVerifier } from '../mcp/verify.mjs'
-
-const sample = resolve('samples/Orbit.fig')
 
 function fixture(t) {
   const before = process.cwd()
@@ -27,7 +26,7 @@ test('저장한 FIG를 디코딩하고 한글·공백 및 기호를 한 번만 �
   const { root } = fixture(t)
   const verify = await createVerifier(root, folderId(root))
   const name = '카드 100% (A)#1?.fig'
-  copyFileSync(sample, join(root, name))
+  writeFileSync(join(root, name), orbit)
   const href = root.replaceAll(' ', '%20') + '/카드%20100%25%20%28A%29%231%3F.fig'
   assert.equal(verify({ name }), join(root, name) + '\n[' + name + '](' + href + ')')
 })
@@ -43,17 +42,17 @@ test('미지정, 상대 경로, 루트, 임의 식별자, 심볼릭 링크와 �
   const verify = await createVerifier(root, pinned)
   renameSync(root, join(base, 'old'))
   mkdirSync(root)
-  copyFileSync(sample, join(root, 'a.fig'))
+  writeFileSync(join(root, 'a.fig'), orbit)
   assert.throws(() => verify({name: 'a.fig'}))
   await assert.rejects(createVerifier(root, pinned))
 })
 
 test('도구 인자로 폴더를 정할 수 없고 하위 폴더와 외부 파일, 링크 및 잘못된 FIG를 거부한다', async t => {
   const { base, root } = fixture(t)
-  copyFileSync(sample, join(base, 'outside.fig'))
-  copyFileSync(sample, join(root, 'ok.fig'))
+  writeFileSync(join(base, 'outside.fig'), orbit)
+  writeFileSync(join(root, 'ok.fig'), orbit)
   mkdirSync(join(root, 'sub'))
-  copyFileSync(sample, join(root, 'sub', 'a.fig'))
+  writeFileSync(join(root, 'sub', 'a.fig'), orbit)
   symlinkSync(join(base, 'outside.fig'), join(root, 'alias.fig'))
   symlinkSync(base, join(root, 'bypass'))
   linkSync(join(base, 'outside.fig'), join(root, 'hard.fig'))

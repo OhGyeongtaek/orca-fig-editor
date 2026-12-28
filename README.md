@@ -4,7 +4,7 @@ Open, edit, and export Figma (.fig) files directly in Orca.
 
 Powered by OpenPencil.
 
-FIG Editor for Orca is [MIT-licensed](LICENSE) and free for personal and commercial use, including paid client work.
+This independent community plugin is free for personal and commercial use, including paid client work. It is [MIT-licensed](LICENSE). It is not affiliated with or endorsed by Orca, Figma or the OpenPencil project.
 
 ![FIG Editor for Orca with the Layers panel, two illustrated cards on the canvas, the properties panel and Export in the top bar](docs/editor.png)
 
@@ -12,13 +12,13 @@ FIG Editor for Orca is [MIT-licensed](LICENSE) and free for personal and commerc
 
 ## Quick start
 
-**No build required.** You need macOS, Orca Desktop 1.4.315 or later, WebGL, the `orca` CLI connected to the local app and access to this repository. The screenshots show the bundled editor running in a headless test host with the included Orbit.fig sample.
+**No build required.** You need macOS, Orca Desktop 1.4.315 or later, WebGL, the `orca` CLI connected to the local app and a copy of this repository. The screenshots show the bundled editor running in a headless test host with the generated Orbit.fig sample.
 
 ### 1. Install from the ZIP
 
 In Orca, enable plugins under **Settings → Plugins**. Already using a FIG editor? [Check for conflicts](#updates-and-removal) first.
 
-In GitHub, select **Code → Download ZIP** on `main`. Extract the ZIP and keep the **orca-fig-editor-main** folder in a permanent location. Open Terminal in that folder, next to `orca-plugin.json`, and run the install command.
+On [GitHub](https://github.com/OhGyeongtaek/orca-fig-editor), select **Code → Download ZIP** on `main`. Extract the ZIP and keep the **orca-fig-editor-main** folder in a permanent location. Open Terminal in that folder, next to `orca-plugin.json`, and run the install command.
 
 ```sh
 orca plugin install "$PWD" --json
@@ -32,18 +32,18 @@ orca plugin install "$PWD" --approve YOUR_FINGERPRINT --json
 
 ### 2. Open your first file
 
-Copy [Orbit.fig](samples/Orbit.fig) from `samples` into your workspace. In Orca's **File Explorer**, click the copy once to open a preview tab. Double-click to keep the tab open. If Orca asks for an editor, choose **FIG Editor for Orca**. Review any file access prompt before continuing.
+In Orca's **File Explorer**, click a local `.fig` file once to open a preview tab. Double-click to keep the tab open. If Orca asks for an editor, choose **FIG Editor for Orca**. Review any file access prompt before continuing.
 
 <details>
-<summary>Open a fresh copy from Terminal</summary>
+<summary>Make fresh practice files offline (optional)</summary>
 
-Run this from the extracted folder after installation. It opens a copy in a new folder under your home directory.
+The editor works with your existing files without this step. To try the walkthrough, run the following from the extracted ZIP with Node.js 24. The [sample generator](scripts/create-samples.mjs) uses the bundled editor libraries and the [Orbit drawing instructions](scripts/sample.mjs). No npm install, build or network access is needed.
 
 ```sh
-demo="$(mktemp -d "$HOME/Orbit.XXXXXX")" &&
-  cp samples/Orbit.fig "$demo/Orbit.fig" &&
-  orca plugin open local.openpencil --editor "$demo/Orbit.fig" --json
+node scripts/create-samples.mjs
 ```
+
+The command prints a new folder containing `Orbit.fig` and `Orbit-Study.fig`. Move a copy of either file into your workspace. The study adds Korean text, an image, a hidden rectangle and a shape extending left of the origin for export tests. These FIG files are ZIP containers, so the repository ships their source and generator. Each run creates a separate folder.
 
 </details>
 
@@ -59,7 +59,7 @@ Expand **Lunar** in **Layers** to select the circle named **Star**. To put new t
 
 Use the page picker above the layers to switch to **Palette**. The two buttons at the top left toggle the **Layers panel** and **Properties panel** independently. They stay visible when both panels are hidden. The canvas keeps its zoom.
 
-Keep a backup of important designs. The first edit adds a document identifier to the FIG's plugin data. Unsupported features can change when the engine saves a file. Local fallback fonts, including Nanum Gothic for Korean, can change text measurements.
+Keep a backup of important designs. The first edit adds a document identifier to the FIG's plugin data. Unsupported features can change when the engine saves a file. Local fallback fonts, including Orbit Hangul for Korean, can change text measurements.
 
 ## Copy a link or image
 
@@ -126,7 +126,7 @@ The plugin registers one default FIG editor that reads files you open in it. The
 
 ### Optional native chat tool
 
-**FIG Editor for Orca — FIG Links MCP 0.6.0** is a separate, read-only tool for compatible agents started by Orca. It may be available to more than one chat. You can edit and export without it.
+**FIG Editor for Orca — FIG Links MCP 0.6.0** is a separate, read-only tool for compatible agents started by Orca. It may be available to more than one chat. Updating the editor does not update an existing MCP installation. To get a new server or the complete license folder, close chats using it, uninstall the old companion and repeat setup. You can edit and export without it.
 
 <details>
 <summary>Configure one folder for saved FIG links</summary>
@@ -162,28 +162,29 @@ The display name has changed. Keep your existing installation folder and plugin 
 - **Remove** — Use `orca plugin uninstall KEY --json` with the installed key. To roll back, install the previous trusted copy. To change the MCP folder, Node executable or bundle, close chats using it, uninstall the companion and repeat setup. Check the MCP list before deleting the generated folder.
 
 <details>
-<summary>Alternative first install from private GitHub</summary>
+<summary>Alternative first install from GitHub</summary>
 
-Use this instead of the ZIP if the Orca host already has SSH access to the repository. Run the command again with the fingerprint Orca returns after reviewing the request. For a fixed build, replace `main` with a trusted full commit SHA.
+For a public repository, the Orca host can install over HTTPS with Git. Choose one installation method to avoid duplicate editors. Run the command again with the fingerprint Orca returns after reviewing the request. For a fixed build, replace `main` with a trusted full commit SHA.
 
 ```sh
-orca plugin install git@github.com:OhGyeongtaek/orca-fig-editor.git --ref main --json
+orca plugin install https://github.com/OhGyeongtaek/orca-fig-editor.git --ref main --json
 ```
 
-Use the key `ohgyeongtaek.openpencil` for this installation. The host cannot prompt for credentials. If authentication fails, check host access or use the ZIP. Keep credentials out of URLs.
+Orca derives the key `ohgyeongtaek.openpencil` from the GitHub owner and the manifest ID. A local ZIP install keeps `local.openpencil`. For the practice files and optional MCP setup, use an extracted copy of the same revision. The host cannot prompt for credentials. If authentication fails, check host access or use the ZIP. Keep credentials out of URLs.
 
 </details>
 
 <details>
 <summary>Rebuild and test from source</summary>
 
-Use Node.js 24, npm, the Orca CLI and Chrome in a clean checkout.
+Use Node.js 24, npm, the Orca CLI and a Playwright Chromium headless shell in a clean checkout. The [web font sources and rebuild instructions](licenses/Assets.txt) are separate from the normal build.
 
 ```sh
 npm ci
 npm run build
 npm test
-CHROME_CHANNEL=chrome npm run test:ui
+npx playwright install chromium --only-shell
+npm run test:ui
 git diff --exit-code -- editor mcp/fig-links.cjs THIRD_PARTY_NOTICES.txt
 ```
 
@@ -203,6 +204,6 @@ CHECK_DIR="$(mktemp -d)" &&
 
 The [MIT License](LICENSE) covers the original code and documentation for this plugin and its optional MCP companion. You may use, copy, modify, merge, publish, distribute, sublicense and sell the software. Include the copyright and permission notices in all copies or substantial portions of the software. The software is provided without warranty.
 
-You may use, modify and redistribute the original [Orbit artwork](samples/Orbit.fig) for any purpose, with or without attribution. See the [separate artwork and font terms](licenses/Assets.txt).
+You may use, modify and redistribute the original [Orbit artwork](scripts/sample.mjs) for any purpose, with or without attribution. See the [separate artwork and font terms](licenses/Assets.txt).
 
 OpenPencil, other libraries, WebAssembly modules and fonts retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.txt), [additional credits](licenses/Additional.txt) and [font licenses](licenses/). This product uses software developed by the FreeType Team. This software is based in part on the work of the Independent JPEG Group.

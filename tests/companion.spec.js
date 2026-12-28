@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { folderId } from '../mcp/scope.mjs'
@@ -26,8 +26,6 @@ test('설정 도구는 절대 경로로 지정한 폴더 하나만 허용하는 
   const manifest = JSON.parse(readFileSync(join(output, 'orca-plugin.json')))
   assert.equal(manifest.execution, 'declarative')
   assert.equal(manifest.license, 'MIT')
-  assert.deepEqual(readFileSync(join(output, 'LICENSE')), readFileSync('LICENSE'))
-  assert.deepEqual(readFileSync(join(output, 'THIRD_PARTY_NOTICES.txt')), readFileSync('THIRD_PARTY_NOTICES.txt'))
   assert.equal(manifest.id, 'openpencil-fig-links-mcp')
   assert.equal(manifest.capabilities, undefined)
   assert.deepEqual(Object.keys(manifest.contributes), ['mcpServers'])
@@ -38,6 +36,9 @@ test('설정 도구는 절대 경로로 지정한 폴더 하나만 허용하는 
       bundle, root, folderId(root)],
     env: { NODE_OPTIONS: '', NODE_PATH: '' }
   }])
+  for (const path of ['LICENSE', 'THIRD_PARTY_NOTICES.txt', ...readdirSync('licenses').map(n => 'licenses/' + n)]) {
+    assert.deepEqual(readFileSync(join(output, path)), readFileSync(path))
+  }
   assert.deepEqual(readFileSync(bundle), readFileSync('mcp/fig-links.cjs'))
   assert.match(readFileSync(join(output, 'manifest.test.mjs'), 'utf8'), /openpencil_fig_links/)
 })

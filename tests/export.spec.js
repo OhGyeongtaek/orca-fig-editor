@@ -1,10 +1,10 @@
+import { orbit } from '../scripts/sample.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readFileSync } from 'node:fs'
 import { openFig } from '../src/fig.js'
 
 import * as api from '../src/export.js'
-const sample = () => openFig(Uint8Array.from(readFileSync('samples/Orbit.fig')).buffer)
+const sample = () => openFig(Uint8Array.from(orbit).buffer)
 
 test('page export includes all visible roots in page order and excludes hidden layers', async () => {
   const { graph } = await sample()

@@ -1,12 +1,12 @@
+import { orbit } from '../scripts/sample.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { exportFigFile } from '@open-pencil/core/io/formats/fig'
 import { openFig, saveFig } from '../src/fig.js'
 import * as links from '../src/selection.js'
 
-const sample = Uint8Array.from(readFileSync('samples/Orbit.fig')).buffer
+const sample = Uint8Array.from(orbit).buffer
 const digest = createHash('sha256').update(new Uint8Array(sample)).digest('hex')
 
 test('파일 경로나 이름 없이 단일·다중 요소 링크를 같은 사본에서 다시 연다', async () => {
