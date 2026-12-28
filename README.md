@@ -61,8 +61,6 @@ Use the page picker above the layers to switch to **Palette**. The two buttons a
 
 Keep a backup of important designs. The first edit adds a document identifier to the FIG's plugin data. Unsupported features can change when the engine saves a file. Local fallback fonts, including Nanum Gothic for Korean, can change text measurements.
 
-[Earlier walkthrough GIF](docs/Orbit.gif) · [Watch the full video](docs/Orbit.mp4) — both show the earlier name and **0.6.0** layout, before the new context menu and Export button.
-
 ## Copy a link or image
 
 Right-click a layer name or the artwork on the canvas. The menu acts on that layer alone unless it is part of the current selection. Use **Shift-click** or **Multi-select** to select several layers.
