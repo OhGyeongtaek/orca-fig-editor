@@ -1,3 +1,4 @@
+import { interactions } from './interaction.mjs'
 import { chromium } from 'playwright'
 import { readFile, readdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -38,20 +39,36 @@ try {
       const readOnly = location.search === '?readonly'
       Object.defineProperty(navigator, 'clipboard', {
         value: {
-          writeText(value) {
+          async write(items) {
+            globalThis.copiedPng = await items[0].getType('image/png')
+          },
+          async writeText(value) {
             if (globalThis.block) { globalThis.attempted = true; throw Error('blocked') }
             globalThis.copied = value
           }
         }
       })
       document.execCommand = command => {
-        if (!globalThis.block || globalThis.denyCopy || command !== 'copy') return false
-        const source = document.activeElement
-        globalThis.legacy = source.value.slice(source.selectionStart, source.selectionEnd)
+        if (command !== 'copy') return false
+        globalThis.attemptedLegacy = true
         return true
       }
       globalThis.orca = {
         on() {},
+        plugin: {
+          async request(method, input) {
+            if (method === 'fig.copyPng') {
+              globalThis.pngCalls = (globalThis.pngCalls || 0) + 1
+              globalThis.nativePng = input
+              return globalThis.pngStatus ?? 'unsupported'
+            }
+            if (method === 'fig.matches') return !globalThis.mismatch
+            if (method !== 'fig.active' || !globalThis.activePath) return null
+            if (!document.getElementById(input.marker)) throw Error('No active tab marker')
+            if (globalThis.delay) await new Promise(resolve => { globalThis.release = resolve })
+            return { path: globalThis.activePath, status: globalThis.result || 'verified' }
+          }
+        },
         document: {
           onDidChange(handler) {
             globalThis.changeAccess = handler
@@ -71,9 +88,11 @@ try {
           })
         },
         files: {
-          saveAs({ data }) {
+          saveAs({ data, mimeType, suggestedName }) {
+            globalThis.lastExport = { mimeType, suggestedName, bytes: new Uint8Array(data).toBase64() }
+            if (globalThis.rejectSave) throw Error('Save failed')
             globalThis.png = [...new Uint8Array(data).slice(0, 8)]
-            return { status: 'cancelled' }
+            return { status: globalThis.saveStatus || 'cancelled' }
           }
         }
       }
@@ -85,17 +104,90 @@ try {
     await page.locator('canvas[data-ready="1"]').waitFor()
   }
   const button = (name) => page.getByRole('button', { name, exact: true })
-  const target = page.getByLabel('Element link')
+  const source = '/designs/별자리 여행.fig'
+  const target = page.getByLabel('Element link', { exact: true })
   const zoom = () => button('Fit to window').innerText()
   const follow = async (link) => {
+    if (!await target.count()) await button('Open element link').click()
     await target.fill(link)
-    await button('Open element link').click()
+    if (await page.getByLabel('Saved FIG path').count()) await page.getByLabel('Saved FIG path').fill(source)
+    await button('Open').click()
   }
   const copy = async () => {
-    await button('Copy link').click()
+    await button('Layer actions').click()
+    await page.getByRole('menuitem', { name: 'Copy element link' }).click()
+    if (await page.getByLabel('Saved FIG path').count()) {
+      await page.getByLabel('Saved FIG path').fill(source)
+      await button('Copy link').click()
+    }
     return page.evaluate(() => globalThis.copied)
   }
   try {
+    await open()
+    assert.equal(await button('Export').count(), 1, 'Export is available without a selection')
+    async function exportFile(label) {
+      await page.evaluate(() => { globalThis.lastExport = null })
+      await button('Export').click()
+      await button(label).click()
+      await page.waitForFunction(() => !!globalThis.lastExport)
+      return page.evaluate(() => globalThis.lastExport)
+    }
+    const first = await exportFile('PNG, current page')
+    assert.equal(first.mimeType, 'image/png')
+    assert.equal(first.suggestedName, 'Orbit - Orbit · Symbols.png')
+    const bytes = Buffer.from(first.bytes, 'base64')
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [496, 306])
+    await page.getByText('Export cancelled.').waitFor()
+    await button('Lunar').click()
+    await button('Zoom in').click()
+    await button('Properties panel').click()
+    await page.evaluate(() => { globalThis.saveStatus = 'saved' })
+    assert.equal((await exportFile('PNG, current page')).bytes === first.bytes, true)
+    await page.getByText('PNG exported.').waitFor()
+    assert.equal(await button('Lunar').getAttribute('aria-pressed'), 'true')
+    await button('Export').focus()
+    await page.keyboard.press('Enter')
+    await button('PDF, current page').waitFor()
+    await page.keyboard.press('Escape')
+    assert.equal(await button('Lunar').getAttribute('aria-pressed'), 'true')
+    await button('Export').focus()
+    await page.keyboard.press('Escape')
+    assert.equal(await button('Lunar').getAttribute('aria-pressed'), 'false', 'Escape resets the selection when Export is closed')
+    const all = await exportFile('PDF, all pages')
+    assert.equal(all.suggestedName, 'Orbit.pdf')
+    assert.equal(all.mimeType, 'application/pdf')
+    assert.ok(Buffer.from(all.bytes, 'base64').toString('latin1').startsWith('%PDF-'))
+    await page.getByLabel('Page', { exact: true }).selectOption('334:3')
+    await page.waitForFunction(() => document.querySelector('[data-layer-id="334:22"]'))
+    const second = await exportFile('PNG, current page')
+    assert.equal(Buffer.from(second.bytes, 'base64').readUInt32BE(20), 112)
+    await page.evaluate(() => { globalThis.rejectSave = true })
+    const pdf = await exportFile('PDF, current page')
+    assert.equal(pdf.suggestedName, 'Orbit - Palette.pdf')
+    await page.getByText(/Could not save PDF/).waitFor()
+    await page.evaluate(data => sessionStorage.setItem('saved', data),
+      (await readFile('tests/fixtures/Orbit-Study.fig')).toString('base64'))
+    await open()
+    const gallery = await exportFile('PDF, all pages')
+    const pdfText = Buffer.from(gallery.bytes, 'base64').toString('latin1')
+    assert.deepEqual(pdfText.match(/\/MediaBox \[[^\]]+\]/g), ['/MediaBox [0 0 512 400]', '/MediaBox [0 0 496 112]'])
+    assert.match(pdfText, /\/Subtype \/Image/)
+    assert.match(pdfText, /\/ToUnicode /)
+    const png = await exportFile('PNG, current page')
+    const pixels = await page.evaluate(async data => {
+      const image = await createImageBitmap(new Blob([Uint8Array.fromBase64(data)], { type: 'image/png' }))
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')
+      ctx.drawImage(image, 0, 0)
+      const sample = (x, y) => [...ctx.getImageData(x, y, 1, 1).data]
+      const ink = [28, 57, 86, 115, 144].map(x =>
+        ctx.getImageData(x, 320, 29, 78).data.filter((v, i) => i % 4 === 3 && v >= 192).length)
+      return { sun: sample(482, 348), edge: sample(0, 399), ink }
+    }, png.bytes)
+    assert.deepEqual(pixels.sun, [255, 226, 115, 255])
+    assert.equal(pixels.edge[3], 255)
+    assert.ok(pixels.ink.every(count => count > 65) && new Set(pixels.ink).size > 2)
+    await page.evaluate(() => sessionStorage.removeItem('saved'))
+    await interactions(page, open)
     await open()
     assert.equal(await button('Copy link').count(), 0)
     await button('Lunar').click()
@@ -111,9 +203,11 @@ try {
     await button('Solar').click()
     await button('오늘의 별').click()
     assert.equal(await content.inputValue(), '오늘의 별')
+    const priorText = await exportFile('PNG, current page')
     await content.fill('내일의 별')
     await content.press('Enter')
     await page.getByText(/Tab updated/).waitFor()
+    assert.notEqual((await exportFile('PNG, current page')).bytes === priorText.bytes, true)
     await button('Undo').click()
     assert.equal(await content.inputValue(), '오늘의 별')
     await button('Redo').click()
@@ -131,26 +225,20 @@ try {
     assert.ok(await page.evaluate(async () => (await document.fonts.load('13px "Nanum Gothic"', '달빛')).length))
     await button('Lunar').click()
     const one = await copy()
-    assert.match(one, /^#openpencil-fig\/v1\/334:1\/334:2\/334:4\//)
+    assert.equal(one, source + '#node=334:4')
     await button('Solar').click({ modifiers: ['Shift'] })
     const many = await copy()
     assert.ok(many.includes('/334:4,334:8/'))
     await page.evaluate(() => { globalThis.block = true })
-    await button('Copy link').click()
-    await page.waitForFunction(() => !!globalThis.legacy)
-    assert.equal(await page.evaluate(() => globalThis.legacy), many)
-    assert.equal(await page.evaluate(() => !!globalThis.attempted), false)
-    assert.equal(await page.getByLabel('Copy manually').count(), 0)
-    await page.evaluate(() => { globalThis.denyCopy = true })
-    await button('Copy link').click()
-    const manual = page.getByLabel('Copy manually')
+    await copy()
+    assert.equal(await page.evaluate(() => !!globalThis.attemptedLegacy), false)
+    const manual = page.getByRole('textbox', { name: 'Copy manually' })
     assert.equal(await manual.inputValue(), many)
     assert.equal(await page.evaluate(() => globalThis.attempted), true)
     assert.ok(await manual.evaluate(el => el === document.activeElement &&
       el.selectionStart === 0 && el.selectionEnd === el.value.length))
-    await button('Save PNG').click()
-    assert.deepEqual(await page.evaluate(() => globalThis.png), [137, 80, 78, 71, 13, 10, 26, 10])
-    await page.getByLabel('Page').selectOption('334:3')
+    await page.keyboard.press('Escape')
+    await page.getByLabel('Page', { exact: true }).selectOption('334:3')
     await button('#172444').waitFor()
     assert.equal(await manual.count(), 0)
     await button('Zoom out').click()
@@ -159,7 +247,7 @@ try {
     await page.getByText('Fitted 1 layer to the canvas.').waitFor()
     assert.equal(await button('Lunar').getAttribute('aria-pressed'), 'true')
     assert.notEqual(await zoom(), far)
-    assert.equal(await target.inputValue(), '')
+    assert.equal(await target.count(), 0)
     await follow(many)
     await page.getByText('Fitted 2 layers to the canvas.').waitFor()
     for (const layer of ['Lunar', 'Solar']) assert.equal(await button(layer).getAttribute('aria-pressed'), 'true')
@@ -177,11 +265,16 @@ try {
     await name.fill('Luna')
     await name.press('Enter')
     await page.waitForFunction(() => !!globalThis.unblock)
-    assert.ok(await button('Copy link').isDisabled())
+    await button('Layer actions').click()
+    assert.ok(await page.getByRole('menuitem', { name: 'Copy element link' }).isDisabled())
+    await page.keyboard.press('Escape')
     await page.evaluate(() => { globalThis.hold = false; globalThis.unblock() })
     await page.getByText(/Tab updated/).waitFor()
+    await page.evaluate(() => { globalThis.mismatch = true })
     await follow(one)
-    await page.getByText(/uses the current tab/).waitFor()
+    await page.getByText(/Check the path/).waitFor()
+    await page.evaluate(() => { globalThis.mismatch = false })
+    await follow(one)
     await page.getByText(/Fitted 1 layer/).waitFor()
     const saved = await page.evaluate(() => globalThis.updated)
     const file = await openFig(Uint8Array.from(Buffer.from(saved, 'base64')).buffer)
@@ -192,13 +285,18 @@ try {
     assert.ok(await name.isDisabled(), '권한이 바뀌면 즉시 Read-only으로 전환')
     await page.evaluate(() => globalThis.changeAccess?.({ readOnly: false }))
     assert.ok(await name.isEnabled())
-    await page.getByLabel('Page').selectOption('334:3')
+    await page.getByLabel('Page', { exact: true }).selectOption('334:3')
     await button('#172444').waitFor()
     assert.equal(await button('Copy link').count(), 0)
     await page.evaluate(value => sessionStorage.setItem('saved', value), saved)
     await open()
     await follow(one)
     assert.equal(await name.inputValue(), 'Luna')
+    await page.evaluate(path => { globalThis.activePath = path }, source)
+    await button('Layer actions').click()
+    await page.getByRole('menuitem', { name: 'Copy element link' }).click()
+    assert.equal(await page.getByLabel('Saved FIG path').count(), 0)
+    assert.equal(await page.evaluate(() => globalThis.copied), one)
     await page.evaluate(() => sessionStorage.removeItem('saved'))
     await open('?readonly')
     assert.ok(await button('Add text').isDisabled())
@@ -208,6 +306,12 @@ try {
     assert.ok(await name.isDisabled())
     for (const width of [950, 680, 400, 320]) {
       await page.setViewportSize({ width, height: 700 })
+      await button('Export').click()
+      const options = page.getByRole('group', { name: 'Export options' })
+      await options.waitFor()
+      const rect = await options.boundingBox()
+      assert.ok(rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= 700)
+      await page.keyboard.press('Escape')
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width))
     }
   } finally {

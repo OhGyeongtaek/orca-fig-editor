@@ -89,3 +89,50 @@ test('동일한 초기 파일에서 별도로 편집한 사본 간에는 편집 
   assert.throws(() => links.resolveLink(link, b), /original FIG/)
   assert.deepEqual(links.resolveLink(link, await openFig(await saveFig(a))).ids, ['334:4'])
 })
+
+test('공유 정보는 이름과 ID를 함께 전달하고 경로·이름·대상 변경을 거절한다', async () => {
+  const file = await openFig(sample)
+  const info = links.selectionInfo(file, '334:2', new Set(['334:4', '334:8']))
+  const path = '/designs/그림 한 장.fig'
+  const link = links.shareLink(info, file, path)
+  const data = JSON.parse(link.slice(link.indexOf('{')))
+  assert.deepEqual(data.document, { id: '334:1', name: 'Orbit' })
+  assert.deepEqual(data.page, { id: '334:2', name: 'Orbit · Symbols' })
+  assert.deepEqual(data.nodes, [{id:'334:4',name:'Lunar'},{id:'334:8',name:'Solar'}])
+  assert.equal(data.path, path)
+  assert.equal(data.sha256, digest)
+  assert.deepEqual(links.resolveLink(link, file).ids, ['334:4', '334:8'])
+  for (const word of [path, 'Lunar', '334:4', digest]) {
+    assert.throws(() => links.resolveLink(link.replace(word, word + '2'), file))
+  }
+  file.graph.updateNode('334:4', { name: 'New' })
+  assert.throws(() => links.resolveLink(link, file))
+})
+
+test('내보내기만으로 호스트가 수락한 바이트의 지문을 바꾸지 않는다', async () => {
+  const file = await openFig(sample)
+  file.graph.updateNode('334:4', { name: 'New name' })
+  const bytes = await saveFig(file)
+  assert.equal(file.digest, digest)
+  assert.notEqual((await openFig(bytes)).digest, file.digest)
+})
+
+test('단일 요소는 경로와 ID만 한 줄로 복사하고 다른 경로와 잘못된 ID를 거절한다', async () => {
+  const file = await openFig(sample)
+  const info = links.selectionInfo(file, '334:2', new Set(['334:4']))
+  const path = '/Design/아침 별.fig'
+  const line = path + '#node=334:4'
+  assert.equal(links.copyLink(info, file, path), line)
+  assert.deepEqual(links.resolveLink(line, file, path), { pageId: '334:2', ids: ['334:4'] })
+  assert.throws(() => links.resolveLink(line, file, '/Design/other.fig'))
+  assert.throws(() => links.resolveLink(line, file))
+  for (const bad of ['', 'Travel.fig', '/Design/../Travel.fig', '/a\nb.fig', '/a\u2028b.fig', '/x.jpg', '/x#node=4:5.fig']) {
+    assert.equal(links.copyLink(info, file, bad), '')
+    assert.throws(() => links.resolveLink(bad + '#node=334:4', file, bad))
+  }
+  for (const id of ['334:1', '334:2', '334:999', '334:4?x', '334:4\n', '334:4,334:8', '0:0#node=334:8']) {
+    assert.throws(() => links.resolveLink(path + '#node=' + id, file, path))
+  }
+  file.graph.deleteNode('334:4')
+  assert.throws(() => links.resolveLink(line, file, path))
+})

@@ -62,6 +62,7 @@ test('요소 링크와 비디자인 요청 및 출력 형식 제약을 변경하
     'Modify a Figma design without links.',
     'Create a UI mockup. Do not include any path.',
     '시안을 수정해 줘 #openpencil-fig/v1/334:1/334:2/334:4/' + '0'.repeat(64),
+    '이 버튼의 배경색을 #2563EB로 변경해줘\n/Design/여행 버튼.fig#node=12:34',
     json, '/compact'
   ]) assert.deepEqual(await fire(event(prompt)), event(prompt), prompt)
 })

@@ -15,7 +15,7 @@ const constrained = /(?:출력|답변|응답)(?:은|을|에|만|하지|\s*형식
 export function registerLinks(orca) {
   orca.hooks.on('agent.prompt.before', async (event, next) => {
     const { prompt } = event
-    if (/^\s*[{[\/]/.test(prompt) || prompt.includes(guidance) || prompt.includes('#openpencil-fig/')) return
+    if (/^\s*[{[\/]/.test(prompt) || prompt.includes(guidance) || prompt.includes('#openpencil-fig/') || /\.fig#node=\d+:\d+/i.test(prompt)) return
     const task = event.inputKind === 'orchestration' ? prompt.split('=== TASK ===').at(-1) : prompt
     if (!design.test(task) || !edit.test(task) || unrelated.test(task) || constrained.test(task)) return
     if ((await orca.settings.get('figResultLinks')) === false) return

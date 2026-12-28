@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "openpencil",
   "name": "OpenPencil for Orca",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "LicenseRef-Proprietary",
   "description": "Edit FIG files, copy links to selected layers and request saved-file links for terminal design tasks.",
   "engines": { "orca": ">=1.4.315" },

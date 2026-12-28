@@ -1,15 +1,11 @@
 <script setup>
 import { textChanges } from './text.js'
-import { elementLink } from './selection.js'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getNodeEditCapability } from '@open-pencil/core'
 import { useEditor } from '@open-pencil/vue'
-import { exportBounds, renderNodesToImage } from '@open-pencil/core/io/formats/raster'
 
-const { info, ready, readOnly, stamp, edited } = defineProps(['info', 'ready', 'readOnly', 'stamp', 'edited'])
+const { info, readOnly } = defineProps(['info', 'readOnly'])
 const editor = useEditor()
-const manual = ref(null)
-const blocked = ref(false)
 const result = ref('')
 const single = computed(() => {
   if (info?.nodes.length !== 1) return null
@@ -33,15 +29,11 @@ function typeText(event) {
   draft = textChanges(draft ?? editor.graph.getNode(node.id), field.value, field.selectionStart, range)
   range = undefined
 }
-const link = computed(() => elementLink(info, stamp))
-watch(
-  [() => info, link],
-  () => {
-    blocked.value = false
-    result.value = ''
-    draft = undefined
-  }
-)
+watch(() => info, () => {
+  result.value = ''
+  draft = undefined
+  range = undefined
+})
 
 function update(event) {
   const field = event.target
@@ -64,68 +56,10 @@ function update(event) {
   if (node[key] !== value) editor.updateNodeWithUndo(node.id, { [key]: value })
 }
 
-function copySelection(text) {
-  const field = document.createElement('textarea')
-  field.readOnly = true
-  field.value = text
-  field.style.cssText = 'position:fixed;inset:0;opacity:0;pointer-events:none'
-  const previous = document.activeElement
-  document.body.append(field)
-  try {
-    field.focus({ preventScroll: true })
-    field.select()
-    return document.execCommand('copy')
-  } catch {
-    return false
-  } finally {
-    field.remove()
-    previous?.focus({ preventScroll: true })
-  }
-}
-
-async function copy() {
-  const current = link.value
-  if (!current) return
-  try {
-    // The isolated frame may lose its copy gesture while awaiting Clipboard API permission.
-    if (!copySelection(current)) await navigator.clipboard.writeText(current)
-  } catch {
-    if (current !== link.value) return
-    blocked.value = true
-    result.value = 'Copy blocked. Press ⌘C or Ctrl+C.'
-    await nextTick()
-    manual.value?.focus()
-    manual.value?.select()
-    return
-  }
-  if (current !== link.value) return
-  blocked.value = false
-  result.value = 'Link copied. Paste it into any chat.'
-}
-
-async function saveImage() {
-  const current = info
-  try {
-    const ids = current.nodes.map((n) => n.id)
-    const renderer = editor.renderer
-    const box = exportBounds(editor.graph, ids)
-    if (!box || !renderer) throw Error()
-    const scale = Math.min(1, 2048 / Math.max(box.maxX - box.minX, box.maxY - box.minY))
-    const data = renderNodesToImage(renderer.ck, renderer, editor.graph, current.pageId, ids, {
-      format: 'PNG',
-      scale
-    })
-    if (!data) throw Error()
-    const { status } = await orca.files.saveAs({ data, mimeType: 'image/png', suggestedName: 'selection.png' })
-    if (current === info) result.value = status === 'saved' ? 'PNG saved.' : 'Save cancelled.'
-  } catch {
-    if (current === info) result.value = 'Could not export the selection as PNG.'
-  }
-}
 </script>
 
 <template>
-  <aside class="inspect" aria-label="Selection properties">
+  <aside id="properties" class="inspect" aria-label="Selection properties">
     <h2>
       Selection<span v-if="info"> · {{ info.nodes.length }}</span>
     </h2>
@@ -166,20 +100,7 @@ async function saveImage() {
           {{ node.name }} <code>{{ node.id }}</code>
         </li>
       </ul>
-      <div class="row">
-        <button class="primary" :disabled="!link" @click="copy">Copy link</button>
-        <button class="outlined" :disabled="!ready" @click="saveImage">Save PNG</button>
-      </div>
-      <label v-if="blocked">Copy manually
-        <textarea ref="manual" name="manual-link" readonly :value="link" spellcheck="false"
-          @focus="$event.target.select()" />
-      </label>
-      <p role="status" aria-atomic="true" v-if="result">{{ result }}</p>
-      <p v-if="!stamp">Wait for edits to sync before copying.</p>
-      <p v-else-if="!link">Select up to 100 supported layers.</p>
-      <p v-else-if="edited">This link uses the current tab. Save the FIG before sharing changes.</p>
-      <p v-else>The recipient needs the same FIG.</p>
     </template>
-    <slot />
+    <p role="status" v-if="result">{{ result }}</p>
   </aside>
 </template>

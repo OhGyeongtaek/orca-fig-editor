@@ -12,6 +12,10 @@ function documentName(bytes) {
   if (parsed.success) return parsed.output.file_name
 }
 
+export function figDigest(bytes) {
+  return bytesToHex(sha256(new Uint8Array(bytes)))
+}
+
 export async function openFig(bytes) {
   const graph = await parseFigFile(bytes, { populate: 'all' })
   if (!graph.getPages().length) throw Error('This file contains no pages.')
@@ -19,10 +23,12 @@ export async function openFig(bytes) {
   // Orca는 경로를 주지 않으며 서로 다른 FIG가 같은 루트 ID를 가질 수 있다.
   const stored = root.pluginData?.find(isIdentity)?.value
   const match = /^([a-f0-9]{64}):([a-f0-9]{64})$/.exec(stored)
+  const digest = figDigest(bytes)
   return {
     graph,
+    digest,
     name: documentName(new Uint8Array(bytes)) || root.name,
-    stamp: match?.[1] ?? bytesToHex(sha256(new Uint8Array(bytes))),
+    stamp: match?.[1] ?? digest,
     originalStamp: match?.[2]
   }
 }

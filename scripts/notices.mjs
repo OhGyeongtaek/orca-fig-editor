@@ -7,7 +7,13 @@ export async function writeNotices(inputs) {
     packages.add(file.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)/)[1])
   }
 
-  const notices = ['OpenPencil for Orca', 'See licenses/ for additional font and native library notices.']
+  const notices = [
+    'OpenPencil for Orca',
+    'JavaScript dependencies were bundled and minified for this plugin.',
+    'Zstandard 1.5.7 is used under the BSD-3-Clause option.',
+    'See licenses/ in the editor distribution for font and native library notices.',
+    (await readFile('licenses/Additional.txt', 'utf8')).trim()
+  ]
   const sections = []
   for (const dir of [...packages].sort()) {
     const { name, version, license } = JSON.parse(await readFile(dir + '/package.json', 'utf8'))
@@ -19,6 +25,8 @@ export async function writeNotices(inputs) {
     if (['@open-pencil/canvaskit', '@open-pencil/taffy'].includes(name)) {
       files.push('dist/THIRD-PARTY-NOTICES.md')
     }
+    if (name === 'culori') files.push('src/okhsl/LICENSE')
+    if (name === '@open-pencil/mermaid') files.push('src/upstream/MERMAID-LICENSE.txt')
     if (name === '@open-pencil/core') {
       for (const file of (await readdir(dir + '/assets')).sort()) {
         if (file.endsWith('-OFL.txt')) files.push('assets/' + file)

@@ -2,29 +2,46 @@
 
 Open and edit local `.fig` files in Orca. Move a shape, add text, and save your changes without leaving the editor.
 
-![Editing Orbit in Orca](docs/Orbit.gif)
+![OpenPencil in Orca with the Layers panel, two illustrated cards on the canvas, the properties panel and Export in the top bar](docs/editor.png)
 
-[Watch the full video](docs/Orbit.mp4)
+[Install](#quick-start) · [Try Orbit](#try-it-with-orbitfig) · [Copy a link or image](#copy-a-link-or-image) · [Export a page](#export-a-page) · [Update](#updates-and-removal)
 
 ## Quick start
 
-You need Orca Desktop 1.4.315 or later on macOS, the `orca` CLI connected to that app, WebGL and access to this repository. All editor assets are included. There is no build step. Save your work before replacing a previous FIG editor. See [migration](#updates-and-removal) if you have one installed.
+**No build required.** You need macOS, Orca Desktop 1.4.315 or later, WebGL, the `orca` CLI connected to the local app and access to this repository. The screenshots show Orbit Study in Orca 1.4.324.
 
-1. Select **Code → Download ZIP** on `main`. Extract the archive. In Terminal, go to the extracted **orca-openpencil-main** directory containing `orca-plugin.json`.
-2. Run the following command in that directory.
+### 1. Install from the ZIP
+
+In Orca, enable plugins under **Settings → Plugins**. Already using a FIG editor? [Check for conflicts](#updates-and-removal) first.
+
+In GitHub, select **Code → Download ZIP** on `main`. Extract the ZIP and keep the **orca-openpencil-main** folder in a permanent location. Open Terminal in that folder, next to `orca-plugin.json`, and run the install command.
 
 ```sh
 orca plugin install "$PWD" --json
 ```
 
-3. Check the prompt for **local.openpencil 0.6.0**. This installs one default FIG editor with access to files opened in it, a trusted Node worker running as your user, `settings:own` and `agent.prompt.before`. The hook can see prompts Orca submits to terminal agents across workspaces. Review the source and approve only if you trust it. Use the exact fingerprint Orca prints for these files and permissions.
+Expect `approval_required` (exit code 3). Check for **local.openpencil 0.7.0**, a [trusted worker and terminal prompt hook](#permissions-and-privacy). If you trust this copy, run Orca's printed command with the exact fingerprint it supplies.
 
 ```sh
 orca plugin install "$PWD" --approve YOUR_FINGERPRINT --json
-orca plugin open local.openpencil --editor "$PWD/samples/Orbit.fig" --json
 ```
 
-4. Grant file access if prompted. [Orbit.fig](samples/Orbit.fig) is included in the ZIP. Make a copy before editing.
+### 2. Open your first file
+
+Copy [Orbit.fig](samples/Orbit.fig) from `samples` into your workspace. In Orca's **File Explorer**, click the copy once to open a preview tab. Double-click to keep the tab open. If Orca asks for an editor, choose **OpenPencil for Orca**. Review any file access prompt before continuing.
+
+<details>
+<summary>Open a fresh copy from Terminal</summary>
+
+Run this from the extracted folder after installation. It opens a copy in a new folder under your home directory.
+
+```sh
+demo="$(mktemp -d "$HOME/Orbit.XXXXXX")" &&
+  cp samples/Orbit.fig "$demo/Orbit.fig" &&
+  orca plugin open local.openpencil --editor "$demo/Orbit.fig" --json
+```
+
+</details>
 
 ## Try it with Orbit.fig
 
@@ -34,25 +51,85 @@ orca plugin open local.openpencil --editor "$PWD/samples/Orbit.fig" --json
 4. Select the text again, change it to Morning Star, and save.
 5. Reopen the file to see your changes.
 
-In the video, expand **Lunar** and select **Star** to drag the circle. Select **Lunar** before **Add text** to put the new text inside the card. Use **Text content** to change the words. Press Enter to apply and ⌘S to save. Orange circles mark clicks in the recording.
+Expand **Lunar** in **Layers** to select the circle named **Star**. To put new text inside the card, select **Lunar** before **Add text**. Edit **Text content** in the properties panel. Press **Enter** to apply and **⌘S** to save the FIG before closing the tab or restarting Orca.
 
-## Share a selection
+Use the page picker above the layers to switch to **Palette**. The two buttons at the top left toggle the **Layers panel** and **Properties panel** independently. They stay visible when both panels are hidden. The canvas keeps its zoom.
 
-Select layers with Shift-click or **Multi-select**. Click **Copy link**. If blocked, select **Copy manually** and press ⌘C or Ctrl+C. Paste the result into the chat of your choice. Nothing is sent automatically. Use **Save PNG** for a separate image up to 2,048 pixels on its longer side.
+Keep a backup of important designs. The first edit adds a document identifier to the FIG's plugin data. Unsupported features can change when the engine saves a file. Local fallback fonts, including Nanum Gothic for Korean, can change text measurements.
 
-The recipient needs the same saved FIG and file access. Paste the full `#openpencil-fig/v1/…` string into **Element link** and click **Open element link**. The editor finds the page, selects the layers and zooms to them. Links contain IDs and a document fingerprint, with no file path. A link cannot open a file or grant access.
+[Earlier walkthrough GIF](docs/Orbit.gif) · [Watch the full video](docs/Orbit.mp4) — both show the **0.6.0** layout, before the new context menu and Export button.
 
-Save new layers first. A link supports up to 100 ordinary layers on one page. Missing or moved layers can invalidate it. Identical copies can share IDs. Saving an edited file adds a persistent ID and its original fingerprint to the root plugin data. Another editor may rewrite them. Keep backups of important files. The [OpenPencil engine](https://github.com/open-pencil/open-pencil/tree/f70c35ac0fd8e16e005f13a22a39297849fd16cb) may change unsupported features when saving.
+## Copy a link or image
 
-## File links
+Right-click a layer name or the artwork on the canvas. The menu acts on that layer alone unless it is part of the current selection. Use **Shift-click** or **Multi-select** to select several layers.
 
-On Orca 1.4.315, clicking a local file link can show an action menu. Choose **Open file**, or use **⌘-click** to open internally. Select **OpenPencil for Orca** if asked. The plugin leaves shared chat and terminal click settings alone. File links open documents. To select layers, use **Element link** inside the editor.
+![Context menu for Lunar showing Copy element link, Copy as PNG, Save PNG and Delete](docs/layer-menu.png)
 
-**Terminal agents.** For design requests Orca submits to terminal agents, the worker asks for paths and links to verified, saved FIG files. This guidance is optional. Turn off **Request paths and links to saved FIG files** in plugin settings to skip it. Direct typing and native chats bypass this hook. The worker does not store or forward prompts. Agents can omit links.
+| Action | Result |
+| --- | --- |
+| **Copy element link** | Copies a reference to saved layers. Paste it yourself where you want to share it. |
+| **Copy as PNG** | Puts the rendered selection on the clipboard. Paste it into an image editor. |
+| **Save PNG…** | Opens a file picker for the same selection. The suggested name is `selection.png`. |
+| **Delete** | Removes editable layers. Choose **Undo** to restore them. |
+
+Both selection PNG actions keep the longer edge at or below **2,048 px**. For a full page, use [Export](#export-a-page). For keyboard access, focus a layer and press **Shift+F10**, or tab to **Layer actions** and press **Enter**. Use the arrow keys to choose an action.
+
+### Follow an element link
+
+Save the FIG first. A single layer gives you a one-line path with a node ID.
+
+```text
+/Design/Orbit.fig#node=334:4
+```
+
+**Check the path before sharing.** A link can expose your account name and folders. Multi-layer links also include document, page and layer names, IDs and file fingerprints. Nothing is sent automatically. A recipient needs their own access to the file.
+
+1. Open the **same saved FIG** in Orca.
+2. Choose **Open element link** in the top bar (⌥⇧L) and paste the whole link.
+3. If asked, enter the current file's absolute path in **Saved FIG path**. Choose **Open** to fit the selection on its page.
+
+<details>
+<summary>File limits and link troubleshooting</summary>
+
+Pasting a link cannot open an arbitrary file.
+
+- Use a regular local FIG up to 32 MiB. Avoid symlinks, hard links, `#` and line breaks in paths. Spaces and Korean characters are supported.
+- Check the exact path when copies have identical contents. A short link identifies a node by ID and cannot prove a file version. Review the selected layer before editing.
+- Select up to 100 ordinary layers on one page. Avoid mixing a parent with its children. Older `#openpencil-fig/v1/` links are supported. After changing a file, copy a fresh link if verification fails.
+- A **file link** in chat opens a document. Depending on Orca's link settings, you may need **Open file** or **⌘-click**. To jump to layers, use **Open element link** inside the editor.
+
+</details>
+
+## Export a page
+
+Choose **Export** at the top right. The **Current page** options include all visible artwork, even off screen, and reflect unsaved edits. Selection outlines, panels and zoom do not affect the output.
+
+![Export menu offering PDF and PNG for Current page and PDF for All pages](docs/export-menu.png)
+
+| Scope | Format | What you get |
+| --- | --- | --- |
+| Current page | PDF | One sheet sized to the artwork bounds. |
+| Current page | PNG | A transparent image at one pixel per design unit. The long edge scales down to 8,192 px if needed. |
+| All pages | PDF | One sheet per nonempty page in document order, up to 200 sheets. Available for multi-page files. |
+
+Choose a name and location in the save dialog. For example, the suggested name for the Palette page is `Orbit - Palette.png` or `Orbit - Palette.pdf`. The whole document defaults to `Orbit.pdf`. Cancel to leave the FIG unchanged. If the page changes during export, retry. For files over the **64 MiB** save limit, try a smaller page or reduce the artwork size.
+
+## Permissions and privacy
+
+The plugin registers one default FIG editor that reads files you open in it. The **trusted Node.js worker runs with your user account's access** on the Orca host. Review the [manifest](orca-plugin.json) and [worker](worker/main.mjs) before installing.
+
+- **Mac copying.** The worker runs a local `osascript` helper when you copy. For links, it uses Orca's existing macOS Accessibility access to match a temporary editor marker with a path, then checks the saved bytes. If the path is unavailable, enter it under **Saved FIG path**. If **Copy manually** appears, press **⌘C**. Copying a PNG does not need the file path.
+- **Clipboard safety.** For native writes, the helper holds the previous clipboard items in memory (up to 32 MiB), verifies the new data and attempts to restore the old items on failure only while it still owns the clipboard. If the previous clipboard cannot be backed up safely, the copy stops. Check the status bar before pasting. For an image, try **Save PNG…** instead.
+- **Terminal prompts.** The `agent.prompt.before` hook receives prompts Orca submits to terminal agents across workspaces. For matching design requests it adds Korean instructions to report verified saved paths and links, even for some English prompts. This is on by default. Turning off **Request paths and links to saved FIG files** in plugin settings stops the added instructions. The hook still receives and checks prompts. Disable the plugin to stop the hook. It uses `settings:own` for its preference and does not store or forward prompts. Paths in an agent response may appear in provider history. Direct terminal typing and native chats bypass this hook.
 
 ### Optional native chat tool
 
-Use macOS with Node.js 24 or later. From the extracted directory, choose one existing dedicated folder with no symlink components. Replace the example path below.
+**FIG Links MCP 0.6.0** is a separate, read-only tool for compatible agents started by Orca. It may be available to more than one chat. You can edit and export without it.
+
+<details>
+<summary>Configure one folder for saved FIG links</summary>
+
+On macOS with Node.js 24 or later, choose an existing dedicated folder without symlinks. Replace the path below. Run these commands from the extracted plugin folder.
 
 ```sh
 FIG_DIR="$HOME/Designs"
@@ -60,48 +137,68 @@ MCP_DIR="$(node mcp/configure.mjs "$FIG_DIR")" &&
   orca plugin install "$MCP_DIR" --json
 ```
 
-Review **local.openpencil-fig-links-mcp 0.6.0** and its only stdio server, `openpencil_fig_links`. Check the absolute Node, bundle and folder paths in the generated manifest. Keep the generated directory. Then use the new fingerprint.
+The [setup script](mcp/configure.mjs) runs with your normal Node permissions **before** approval. It creates a private folder under your home directory with a copy of the server and a manifest containing absolute paths. Keep that folder private and in place. Check the Node executable, server path and allowed folder in the request for **local.openpencil-fig-links-mcp**, then use its own fingerprint in the same terminal.
 
 ```sh
 orca plugin install "$MCP_DIR" --approve YOUR_MCP_FINGERPRINT --json
 orca mcp list --environment local --json
 ```
 
-Place a copy of Orbit.fig in the chosen folder. In a new MCP-enabled chat, ask “Use openpencil_fig_links/fig_saved_link on Orbit.fig and return its link.” The agent chooses whether to call the tool and include the result.
+Node grants read access to the bundle and the folder tree. The tool accepts only a filename directly inside that folder. It rejects links, replaced folders, empty designs, files over 32 MiB and archives declaring more than 128 MiB of entries. These checks do not establish who saved the file or how it looks.
 
-The Node process has read access to its bundle and the approved folder. The tool takes a filename, checks the saved FIG and returns its absolute path and Markdown link to the calling chat. Paths may reveal account or folder names to the chat provider. The server does not write files or send network requests. It rejects replaced folders, nested paths, links, empty designs and files over 32 MiB.
+Put a copy of Orbit.fig in the allowed folder. In a new MCP-enabled chat, ask “Use `openpencil_fig_links/fig_saved_link` on `Orbit.fig` and return its link.” Use the name Orca lists if it differs. The server returns the absolute path and a Markdown link to the caller. It does not edit files or make network requests. Your chat provider can see the result. The agent decides whether to invoke the tool and include a link.
 
-## GitHub installation
+</details>
 
-Use one editor installation method at a time. Git on the Orca host needs noninteractive access to this private repository. With an authorized SSH key, run the command below, review the fingerprint and repeat with `--approve YOUR_FINGERPRINT`.
+## Updates and removal
+
+Save and close affected FIG tabs first. Check `orca plugin list --json` and keep a backup of the old folder. Use only one default FIG editor. If an older `local.openpencil-fig` or `local.openpencil-fig-chat` takes over, disable that plugin in Settings. For a development copy use `orca plugin dev unload OLD_KEY --json`.
+
+- **ZIP install** — Replace the contents of the same source folder with the new, extracted version. Run `orca plugin update local.openpencil --json`. If the source is missing, restore the folder at its original path.
+- **Git install** — Run `orca plugin update ohgyeongtaek.openpencil --json`. A branch follows new commits when you update. A commit pin stays fixed.
+- **Approval** — Updates from the same source can retain approval for unchanged access. Review any new access before accepting a new fingerprint. Check the list again after updating.
+- **Remove** — Use `orca plugin uninstall KEY --json` with the installed key. To roll back, install the previous trusted copy. To change the MCP folder, Node executable or bundle, close chats using it, uninstall the companion and repeat setup. Check the MCP list before deleting the generated folder.
+
+<details>
+<summary>Alternative first install from private GitHub</summary>
+
+Use this instead of the ZIP if the Orca host already has SSH access to the repository. Run the command again with the fingerprint Orca returns after reviewing the request. For a fixed build, replace `main` with a trusted full commit SHA.
 
 ```sh
 orca plugin install git@github.com:OhGyeongtaek/orca-openpencil.git --ref main --json
 ```
 
-Use `ohgyeongtaek.openpencil` as the plugin key when opening files. If authentication fails, check the host's access or use the ZIP. Never put a token in a URL.
+Use the key `ohgyeongtaek.openpencil` for this installation. The host cannot prompt for credentials. If authentication fails, check host access or use the ZIP. Keep credentials out of URLs.
 
-## Updates and removal
+</details>
 
-Save and close affected tabs. Check `orca plugin list --json`. Legacy `openpencil-fig` and `openpencil-fig-chat` use separate keys. Disable them first to avoid duplicate editors and hooks. Use `orca plugin dev unload OLD_KEY --json` for development copies. Keep their folders for rollback.
+<details>
+<summary>Rebuild and test from source</summary>
 
-* For ZIP installs, replace the source in the same folder, then run `orca plugin update local.openpencil --json`. Restore a missing folder before retrying. For Git installs use `orca plugin update ohgyeongtaek.openpencil --json`. Updates with the same permissions may run automatically. A commit pin stays pinned.
-* Remove one installation with `orca plugin uninstall KEY --json`. Use the relevant editor key or `local.openpencil-fig-links-mcp`. Check the plugin list again. For rollback, reinstall the previous trusted copy.
-* To change the MCP folder, Node executable or bundle, remove the companion, close chats using it, then run setup again. Check the MCP list before deleting an old generated directory.
-
-## Rebuild and test
-
-Contributors need Node.js 24, npm and Chrome. Run in a clean checkout.
+Use Node.js 24, npm, the Orca CLI and Chrome in a clean checkout.
 
 ```sh
 npm ci
 npm run build
 npm test
 CHROME_CHANNEL=chrome npm run test:ui
-orca plugin validate . --json
-orca plugin check . --json
-orca plugin inspect . --json
 git diff --exit-code -- editor mcp/fig-links.cjs THIRD_PARTY_NOTICES.txt
 ```
 
-The editor uses local fonts, including Nanum Gothic Regular for Korean. A fallback can change text metrics. See the [license and sample reuse terms](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.txt) and [font license](licenses/NanumGothic-OFL.txt).
+To inspect the committed installation without development dependencies, use a temporary folder.
+
+```sh
+CHECK_DIR="$(mktemp -d)" &&
+  git archive HEAD | tar -x -C "$CHECK_DIR" &&
+  orca plugin validate "$CHECK_DIR" --json &&
+  orca plugin check "$CHECK_DIR" --json &&
+  orca plugin inspect "$CHECK_DIR" --json
+```
+
+</details>
+
+## Licenses
+
+The [project license](LICENSE) reserves rights in the original code and documentation and permits recipients to run the plugin. You may use, modify and redistribute the original [Orbit artwork](samples/Orbit.fig) for any purpose, with or without attribution.
+
+See [third-party notices](THIRD_PARTY_NOTICES.txt), [additional credits](licenses/Additional.txt) and [font licenses](licenses/). This product uses software developed by the FreeType Team. This software is based in part on the work of the Independent JPEG Group.
