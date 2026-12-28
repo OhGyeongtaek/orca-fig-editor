@@ -34,20 +34,26 @@ orca plugin install "$PWD" --approve YOUR_FINGERPRINT --json
 
 In Orca's **File Explorer**, click a local `.fig` file once to open a preview tab. Double-click to keep the tab open. If Orca asks for an editor, choose **FIG Editor for Orca**. Review any file access prompt before continuing.
 
+## Try it with Orbit.fig
+
 <details>
 <summary>Make fresh practice files offline (optional)</summary>
 
-The editor works with your existing files without this step. To try the walkthrough, run the following from the extracted ZIP with Node.js 24. The [sample generator](scripts/create-samples.mjs) uses the bundled editor libraries and the [Orbit drawing instructions](scripts/sample.mjs). No npm install, build or network access is needed.
+The editor can open your own FIG files without this step. For the walkthrough, use Node.js 24 and the [sample generator](scripts/create-samples.mjs). It draws the [Orbit artwork](scripts/sample.mjs) offline. The ZIP includes the generator because FIG files are themselves ZIP archives. No npm install or build is needed.
+
+Open Terminal in the extracted plugin folder, next to `orca-plugin.json`. Run this block as written, including the quotes for paths with spaces. It creates an empty practice folder in your home directory and runs the generator there.
 
 ```sh
-node scripts/create-samples.mjs
+PLUGIN_DIR="$(pwd -P)" &&
+  PRACTICE_DIR="$(mktemp -d "$HOME/FIG Practice.XXXXXX")" &&
+  (cd "$PRACTICE_DIR" && node "$PLUGIN_DIR/scripts/create-samples.mjs")
 ```
 
-The command prints a new folder containing `Orbit.fig` and `Orbit-Study.fig`. Move a copy of either file into your workspace. The study adds Korean text, an image, a hidden rectangle and a shape extending left of the origin for export tests. These FIG files are ZIP containers, so the repository ships their source and generator. Each run creates a separate folder.
+Open the folder printed by the command as a workspace in Orca. This is the inner `Orbit-…` folder. In **File Explorer**, choose **Orbit.fig** for the walkthrough or **Orbit-Study.fig** to try exporting Korean text and an image. The study also includes a hidden rectangle and a shape extending left of the origin.
+
+Each run creates fresh copies without overwriting previous work. Keep designs and exports outside the plugin folder to avoid changing the installation or losing work on update.
 
 </details>
-
-## Try it with Orbit.fig
 
 1. Open a copy of Orbit.fig in Orca.
 2. Drag the small circle next to the crescent moon.
@@ -131,7 +137,7 @@ The plugin registers one default FIG editor that reads files you open in it. The
 <details>
 <summary>Configure one folder for saved FIG links</summary>
 
-On macOS with Node.js 24 or later, choose an existing dedicated folder without symlinks. Replace the path below. Run these commands from the extracted plugin folder.
+On macOS with Node.js 24 or later, choose a dedicated folder outside the plugin folder with no symlinks. For practice, replace the example path with the full `Orbit-…` path printed by the generator. Run these commands from the extracted plugin folder.
 
 ```sh
 FIG_DIR="$HOME/Designs"
@@ -148,7 +154,7 @@ orca mcp list --environment local --json
 
 Node grants read access to the bundle and the folder tree. The tool accepts only a filename directly inside that folder. It rejects links, replaced folders, empty designs, files over 32 MiB and archives declaring more than 128 MiB of entries. These checks do not establish who saved the file or how it looks.
 
-Put a copy of Orbit.fig in the allowed folder. In a new MCP-enabled chat, ask “Use `openpencil_fig_links/fig_saved_link` on `Orbit.fig` and return its link.” Use the name Orca lists if it differs. The server returns the absolute path and a Markdown link to the caller. It does not edit files or make network requests. Your chat provider can see the result. The agent decides whether to invoke the tool and include a link.
+Check that `Orbit.fig` is directly inside the allowed folder. In a new MCP-enabled chat, ask “Use `openpencil_fig_links/fig_saved_link` on `Orbit.fig` and return its link.” Use the name Orca lists if it differs. The server returns the absolute path and a Markdown link to the caller. It does not edit files or make network requests. Your chat provider can see the result. The agent decides whether to invoke the tool and include a link.
 
 </details>
 
@@ -177,7 +183,7 @@ Orca derives the key `ohgyeongtaek.openpencil` from the GitHub owner and the man
 <details>
 <summary>Rebuild and test from source</summary>
 
-Use Node.js 24, npm, the Orca CLI and a Playwright Chromium headless shell in a clean checkout. The [web font sources and rebuild instructions](licenses/Assets.txt) are separate from the normal build.
+Use Node.js 24, npm, the Orca CLI and a Playwright Chromium headless shell in a separate development checkout. Keep dependencies and build outputs out of your installation folder. The [web font sources and rebuild instructions](licenses/Assets.txt) are separate from the normal build.
 
 ```sh
 npm ci
