@@ -1,5 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
+import { penFormat } from '@open-pencil/core/io'
 import { parseFigFile, exportFigFile } from '@open-pencil/core/io/formats/fig'
 import { readZipDirectory, zipEntryContents, readFigArchiveMeta } from '@open-pencil/fig'
 
@@ -46,4 +47,33 @@ export async function saveFig(file, preview) {
   }
   const bytes = await exportFigFile(graph, { documentName: name, ...preview })
   return bytes.slice().buffer
+}
+
+// .pen is JSON text, so its first non-blank byte is '{' (after an optional UTF-8 BOM). FIG always
+// starts with a binary header.
+function looksLikePen(bytes) {
+  const data = new Uint8Array(bytes)
+  let at = data[0] === 0xef && data[1] === 0xbb && data[2] === 0xbf ? 3 : 0
+  while (at < data.length && [0x20, 0x09, 0x0a, 0x0d].includes(data[at])) at++
+  return data[at] === 0x7b
+}
+
+// fileType is the manifest suffix Orca matched (no dot). Without it the content decides.
+export function detectKind(bytes, fileType) {
+  if (fileType) return fileType.replace(/^\./, '').toLowerCase() === 'pen' ? 'pen' : 'fig'
+  return looksLikePen(bytes) ? 'pen' : 'fig'
+}
+
+async function openPen(bytes) {
+  const { graph } = await penFormat.readDocument({ name: 'document.pen', data: new Uint8Array(bytes) })
+  const [page] = graph.getPages()
+  if (!page) throw Error('This file contains no pages.')
+  // Orca does not provide the original file name to the editor.
+  return { graph, digest: '', stamp: '', name: (page.name || 'Document') + '.pen' }
+}
+
+export async function openDocument(bytes, fileType) {
+  return detectKind(bytes, fileType) === 'pen'
+    ? { ...(await openPen(bytes)), kind: 'pen', readOnly: true }
+    : { ...(await openFig(bytes)), kind: 'fig', readOnly: false }
 }

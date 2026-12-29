@@ -27,8 +27,8 @@ test('배포 생성기는 실행할 때마다 새 폴더에 기존 Orbit과 내�
     'ae3d96bc688dd0ce4c3e476e0a8ca9b27a0c14f3c8b5de599b78f5fe19991159')
   const study = await openFig(Uint8Array.from(fixture).buffer)
   assert.deepEqual(study.graph.getPages().map(page => page.name), ['Gallery', 'Palette'])
-  // Baseline d3e43c49, including all nodes and image bytes except the old editing session identity.
-  assert.equal(studyDigest(study.graph), '8ce4e1096044fa5103d63f7e53145f09e334340bc6e07bf586b43cc3396fce2d')
+  // OpenPencil 0.19 adds default node fields and renames the empty overrides collection.
+  assert.equal(studyDigest(study.graph), '79d1cfd9e1be405c57628e2c33d50b3dcae3dfd034ca250a42f761bccf69f881')
   assert.equal(study.graph.images.size, 1)
   assert.equal(study.graph.getNode('1338480853:1').text, '오늘의 달빛')
 })

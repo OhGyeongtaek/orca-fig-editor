@@ -3,7 +3,7 @@ import { setCanvasKitLocator } from '@open-pencil/core/canvaskit'
 import { fontManager, sfntFont } from '@open-pencil/core/text'
 import { cachedFontLoader } from './woff2.js'
 import Editor from './Editor.vue'
-import { openFig } from './fig.js'
+import { detectKind, openDocument } from './fig.js'
 import { openSession } from './sync.js'
 
 const asset = (file) => new URL(file, import.meta.url).href
@@ -27,27 +27,33 @@ const korean = fontManager.fetchBundledFont('/OrbitHangul-Regular.woff2')
 const root = document.getElementById('app')
 let app
 let generation = 0
-function fail(error) {
+function fail(error, label = 'FIG') {
   console.error(error.message)
-  root.textContent = 'Could not open this FIG. Check the file format and integrity.'
+  root.textContent = 'Could not open this ' + label + '. Check the file format and integrity.'
+  root.setAttribute('role', 'alert')
   root.setAttribute('aria-busy', 'false')
 }
 
-async function load(session, bytes) {
+async function load(session, bytes, fileType) {
   const current = ++generation
   app?.unmount()
   app = null
+  // Block saves scheduled for the previous document while the next one is read.
+  session.lock(true)
   root.setAttribute('aria-busy', 'true')
-  root.textContent = 'Opening FIG…'
+  root.setAttribute('role', 'status')
+  root.textContent = 'Opening document…'
   try {
     await korean
-    const file = await openFig(bytes)
+    const file = await openDocument(bytes, fileType)
     if (current !== generation) return
+    session.lock(file.readOnly)
     app = createApp(Editor, { file, session })
+    root.removeAttribute('role')
     app.mount(root)
     root.setAttribute('aria-busy', 'false')
   } catch (error) {
-    if (current === generation) fail(error)
+    if (current === generation) fail(error, detectKind(bytes, fileType) === 'pen' ? '.pen' : 'FIG')
   }
 }
 
@@ -55,8 +61,10 @@ try {
   const session = await openSession(() => {
     if (document.activeElement?.matches('input, textarea')) document.activeElement.blur()
   })
-  session.onReplace((bytes) => load(session, bytes))
-  await load(session, session.value)
+  const { fileType } = (await orca.document.get?.()) ?? {}
+  const loadFile = (bytes) => load(session, bytes, session.isPen ? 'pen' : fileType)
+  session.onReplace(loadFile)
+  await loadFile(session.value)
 } catch (error) {
   fail(error)
 }

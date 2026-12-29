@@ -30,9 +30,9 @@ const editor = createEditor({
   state,
   getViewportSize: () => ({ width: stage.value.clientWidth, height: stage.value.clientHeight })
 })
-editor.setReadOnly(session.readOnly)
+editor.setReadOnly(file.readOnly || session.readOnly)
 const readOnly = computed(() => state.hostRestrictions.readOnly)
-const access = orca.document.onDidChange((doc) => editor.setReadOnly(doc.readOnly))
+const access = orca.document.onDidChange((doc) => editor.setReadOnly(file.readOnly || doc.readOnly))
 provideEditor(editor)
 
 const ready = ref(false)
@@ -66,6 +66,7 @@ const history = computed(() => {
 })
 
 async function sync() {
+  if (file.readOnly) return
   const current = ++revision.value
   stamp.value = ''
   notice.value = ''
@@ -121,7 +122,7 @@ function resumeMenu() {
 }
 
 async function actions(event, layer) {
-  if (!ready.value || state.editingTextId) return
+  if (file.readOnly || !ready.value || state.editingTextId) return
   const canvas = stage.value
   const pointer = event.type === 'contextmenu' && event.button === 2
   if (layer) {
@@ -370,9 +371,9 @@ function fit() {
     </div>
     <!-- Orca’s accessibility tree can retain an old ID on an existing toolbar button. -->
     <span v-if="layerActions?.marker" :id="layerActions.marker" class="copy-status" role="status">Checking saved file…</span>
-    <button class="more" aria-label="Layer actions" title="Layer actions (Shift+F10)" aria-haspopup="menu"
+    <button v-if="!file.readOnly" class="more" aria-label="Layer actions" title="Layer actions (Shift+F10)" aria-haspopup="menu"
       :aria-expanded="!!position && !position.layerId" :disabled="!selected" @click="actions">•••</button>
-    <button class="open-link" aria-label="Open element link" aria-haspopup="dialog"
+    <button v-if="!file.readOnly" class="open-link" aria-label="Open element link" aria-haspopup="dialog"
       title="Open element link (Alt+Shift+L)" :disabled="!ready || !stamp" @click="layerActions.open()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14l4-4M7 12l-2 2a4 4 0 0 0 5.7 5.7l3-3a4 4 0 0 0 0-5.7M17 12l2-2a4 4 0 0 0-5.7-5.7l-3 3a4 4 0 0 0 0 5.7" /></svg>
     </button>
@@ -383,7 +384,7 @@ function fit() {
       </button>
       <button aria-label="Zoom in" @click="editor.zoomToLevel(state.zoom * 1.25)">+</button>
     </div>
-    <ExportMenu :name="file.name" :page-id="state.currentPageId" :revision="revision" :ready="ready"
+    <ExportMenu v-if="!file.readOnly" :name="file.name" :page-id="state.currentPageId" :revision="revision" :ready="ready"
       :multiple="pages.length > 1" @notice="notice = $event" />
   </header>
   <aside id="layers" :hidden="!layersOpen" class="layers" aria-label="Document layers">
@@ -442,10 +443,11 @@ function fit() {
     <button role="menuitem" class="delete" :disabled="!canDelete" @click="choose('delete')">Delete</button>
   </div>
   <Selection :hidden="!propertiesOpen" :info="selected" :read-only="readOnly" />
-  <LayerActions ref="layerActions" :info="selected" :file="file" :stamp="stamp"
+  <LayerActions v-if="!file.readOnly" ref="layerActions" :info="selected" :file="file" :stamp="stamp"
     :navigate="focusLayers" @notice="notice = $event" />
   <footer>
-    <span v-if="readOnly">Read-only</span>
+    <span v-if="file.readOnly" role="status">Read-only · .pen files are view-only and are never saved.</span>
+    <span v-else-if="readOnly">Read-only</span>
     <span role="status">{{ notice || message || 'Shift-click to select multiple layers.' }}</span>
     <button v-if="retry && !readOnly" @click="sync">Retry</button>
     <span class="count">{{ state.selectedIds.size }} selected</span>

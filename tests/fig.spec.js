@@ -2,7 +2,8 @@ import { orbit } from '../scripts/sample.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { openFig, saveFig } from '../src/fig.js'
+import { openFig, saveFig, openDocument, detectKind } from '../src/fig.js'
+import { penFormat } from '@open-pencil/core/io'
 import { selectionInfo } from '../src/selection.js'
 
 const sample = () => Uint8Array.from(orbit).buffer
@@ -79,4 +80,71 @@ test('같은 웹폰트의 동시 디코딩을 공유하고 실패한 요청만 �
   await assert.rejects(load('A'), /Unavailable/)
   assert.deepEqual(await Promise.all([load('A'), load('A'), load('B')]), ['A', 'A', 'B'])
   assert.equal(calls, 3)
+})
+
+const pen = (extra = {}) =>
+  new TextEncoder().encode(
+    JSON.stringify({
+      version: '2.26',
+      children: [
+        {
+          type: 'page',
+          id: 'p1',
+          name: 'Board',
+          children: [
+            { type: 'frame', id: 'f1', name: '화면', x: 0, y: 0, width: 200, height: 100, fill: '#FFFFFF', ...extra }
+          ]
+        }
+      ]
+    })
+  ).buffer
+
+test('.pen opens with the existing reader as a read-only document without link identity', async () => {
+  const file = await openDocument(pen(), 'pen')
+  assert.equal(file.kind, 'pen')
+  assert.equal(file.readOnly, true)
+  assert.equal(file.stamp, '')
+  assert.equal(file.name, 'Board.pen')
+  assert.equal(file.graph.getChildren(file.graph.getPages()[0].id)[0].name, '화면')
+})
+
+test('Missing file type falls back to content sniffing and FIG stays editable', async () => {
+  assert.equal((await openDocument(pen())).kind, 'pen')
+  const fig = await openDocument(sample())
+  assert.equal(fig.kind, 'fig')
+  assert.equal(fig.readOnly, false)
+  assert.equal(fig.name, 'Orbit')
+  assert.ok(fig.stamp)
+})
+
+test('Corrupt .pen is never opened as an empty document', async () => {
+  await assert.rejects(openDocument(new TextEncoder().encode('{"version":').buffer, 'pen'))
+  await assert.rejects(openDocument(new TextEncoder().encode('not json').buffer, 'pen'))
+  await assert.rejects(openDocument(new Uint8Array([0, 255]).buffer, 'pen'))
+})
+
+test('Content detection survives long leading whitespace and a BOM, and picks the right label', async () => {
+  const text = new TextDecoder().decode(new Uint8Array(pen()))
+  const padded = new TextEncoder().encode(' '.repeat(200) + '\n' + text).buffer
+  assert.equal((await openDocument(padded)).kind, 'pen')
+  const bom = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(text)]).buffer
+  assert.equal((await openDocument(bom)).kind, 'pen')
+  assert.equal(detectKind(padded), 'pen')
+  assert.equal(detectKind(new Uint8Array([0, 255]).buffer), 'fig')
+  assert.equal(detectKind(new Uint8Array([0, 255]).buffer, 'pen'), 'pen')
+  assert.equal(detectKind(padded, '.FIG'), 'fig')
+})
+
+test('.pen preview preserves the default reader’s text and paint', async () => {
+  const bytes = pen({ layout: 'none', children: [
+    { type: 'icon_font', id: 'glyph', iconFontName: 'home', fontSize: 24, fill: '#000000' },
+    { type: 'text', id: 'label', content: 'home', fontSize: 24, x: 60, fill: '#000000' }
+  ] })
+  const read = await penFormat.readDocument({ name: 'document.pen', data: new Uint8Array(bytes) })
+  const preview = await openDocument(bytes, 'pen')
+  const text = (graph) => ['glyph', 'label'].map(id => {
+    const { type, text, fills, opacity } = graph.getNode(id)
+    return { type, text, fills, opacity }
+  })
+  assert.deepEqual(text(preview.graph), text(read.graph))
 })

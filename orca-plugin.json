@@ -2,9 +2,9 @@
   "manifestVersion": 2,
   "id": "openpencil",
   "name": "FIG Editor for Orca",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "license": "MIT",
-  "description": "Open, edit, and export Figma (.fig) files directly in Orca. Powered by OpenPencil.",
+  "description": "Open, edit, and export Figma (.fig) files, and view .pen files read-only, directly in Orca. Powered by OpenPencil.",
   "engines": { "orca": ">=1.4.315" },
   "cover": {
     "path": "images/dark-canvas.png",
@@ -35,6 +35,14 @@
       "extensions": [".fig"],
       "priority": "default",
       "contentKind": "bytes",
+      "entry": "editor/index.html",
+      "frame": "isolated"
+    }, {
+      "id": "openpencil-pen",
+      "title": "OpenPencil PEN Preview",
+      "extensions": [".pen"],
+      "priority": "default",
+      "contentKind": "text",
       "entry": "editor/index.html",
       "frame": "isolated"
     }]

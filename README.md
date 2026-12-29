@@ -27,7 +27,7 @@ On [GitHub](https://github.com/OhGyeongtaek/orca-fig-editor), select **Code → 
 orca plugin install "$PWD" --json
 ```
 
-Expect `approval_required` (exit code 3). Check for **local.openpencil 0.7.1**, a [trusted worker and terminal prompt hook](#permissions-and-privacy). If you trust this copy, run Orca's printed command with the exact fingerprint it supplies.
+Expect `approval_required` (exit code 3). Check for **local.openpencil 0.8.0**, a [trusted worker and terminal prompt hook](#permissions-and-privacy). If you trust this copy, run Orca's printed command with the exact fingerprint it supplies.
 
 ```sh
 orca plugin install "$PWD" --approve YOUR_FINGERPRINT --json
@@ -35,7 +35,7 @@ orca plugin install "$PWD" --approve YOUR_FINGERPRINT --json
 
 ### 2. Open your first file
 
-In Orca's **File Explorer**, click a local `.fig` file once to open a preview tab. Double-click to keep the tab open. If Orca asks for an editor, choose **FIG Editor for Orca**. Review any file access prompt before continuing.
+In Orca's **File Explorer**, click a local `.fig` file once to open a preview tab. Double-click to keep the tab open. If Orca asks for an editor, choose **FIG Editor for Orca**. Review any file access prompt before continuing. A local `.pen` file opens the same way, as a read-only view; see [View a .pen file](#view-a-pen-file).
 
 ## Try it with Orbit.fig
 
@@ -111,6 +111,10 @@ Pasting a link cannot open an arbitrary file.
 
 </details>
 
+## View a .pen file
+
+Click a local Pencil (`.pen`) file in Orca’s File Explorer to open **OpenPencil PEN Preview**. The read-only preview uses OpenPencil 0.19.0’s built-in PEN reader and canvas. It may display icon-font ligatures as text, and resources that the engine cannot load inside Orca's isolated editor may be missing. The preview title uses the first page name. Editing, saving, exporting and element links are available for FIG files.
+
 ## Export a page
 
 Choose **Export** at the top right. The **Current page** options include all visible artwork, even off screen, and reflect unsaved edits. Selection outlines, panels and zoom do not affect the output.
@@ -127,7 +131,7 @@ Choose a name and location in the save dialog. For example, the suggested name f
 
 ## Permissions and privacy
 
-The plugin registers one default FIG editor that reads files you open in it. The **trusted Node.js worker runs with your user account's access** on the Orca host. Review the [manifest](orca-plugin.json) and [worker](worker/main.mjs) before installing.
+The plugin registers separate default editors for `.fig` and `.pen` files. The PEN preview has no document write path. The **trusted Node.js worker runs with your user account's access** on the Orca host. Review the [manifest](orca-plugin.json) and [worker](worker/main.mjs) before installing.
 
 - **Mac copying.** The worker runs a local `osascript` helper when you copy. For links, it uses Orca's existing macOS Accessibility access to match a temporary editor marker with a path, then checks the saved bytes. If the path is unavailable, enter it under **Saved FIG path**. If **Copy manually** appears, press **⌘C**. Copying a PNG does not need the file path.
 - **Clipboard safety.** For native writes, the helper holds the previous clipboard items in memory (up to 32 MiB), verifies the new data and attempts to restore the old items on failure only while it still owns the clipboard. If the previous clipboard cannot be backed up safely, the copy stops. Check the status bar before pasting. For an image, try **Save PNG…** instead.
